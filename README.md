@@ -35,7 +35,6 @@ HKGAI 作为统一模型后端，它本身就是 DeepSeek 兼容模型。未实�
 | `evoagentx/hitl/` | 人类询问和关键操作审批 |
 | `evoagentx/benchmark/` | 完成率、执行时间、评测 runner 和任务格式 |
 | `evoagentx/evaluators/` | 任务完成判定与评分 |
-| `evoagentx/optimizers/` | workflow 进化接口和优化器 |
 | `evoagentx/storages/` | SQLite 存储和向量库接口 |
 | `evoagentx/rag/` | RAG、Embedding、Retriever |
 | `main.py` | CLI 入口 |
@@ -68,9 +67,8 @@ HKGAI 作为统一模型后端，它本身就是 DeepSeek 兼容模型。未实�
 - 另一种 Agent 可用的互联网搜索工具后端。
 - Git commit 和 Git push。
 - 从模型输出抽取代码并自动运行测试。
-- 向量记忆和嵌入检索；当前长期记忆只支持关键词匹配。
-- 根据成功/失败生成反思并更新 Agent 策略。
-- SEW 或其他 workflow 进化算法。
+- Agent 记忆 RAG：当前只会按关键词检索，还没有嵌入检索和相似度排序。
+- 结构化反思：还没有根据 Evaluator 的成功/失败结果生成经验并更新 playbook。
 - Evaluator 和课程测试集适配；当前完整评测还不能运行。
 - 消息持久化、实时聊天界面和 Gradio/Web UI。
 - RAG。

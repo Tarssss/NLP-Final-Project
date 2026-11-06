@@ -25,9 +25,6 @@
                           │ Models: HKGAI（DeepSeek）/ Mock                │
                           └──────────────────────┬───────────────────────┘
                           ┌──────────────────────▼───────────────────────┐
-                          │ Optimizers (SEW 等)：进化 workflow             │
-                          └──────────────────────┬───────────────────────┘
-                          ┌──────────────────────▼───────────────────────┐
                           │ Benchmark + Evaluator：完成率 / 执行时间       │
                           └──────────────────────────────────────────────┘
 ```
@@ -35,7 +32,7 @@
 数据流：用户高层任务 → Config 构建 Agent 集合 → Manager/TaskPlanner 拆解并委派 →
 MessageBus 记录群聊/私聊 → Worker 在各自 workspace 内通过 Tools 执行（关键动作触发
 HITL）→ 经验写入个人 LongTermMemory → 结果回传汇总 → EvaluationRunner 记录
-Task Completion Rate 与 Execution Time → EvolutionPipeline 消费评估结果优化 workflow。
+Task Completion Rate 与 Execution Time → Agent 级记忆 RAG/反思，用于改进后续任务。
 
 ## 2. 模块与建议分工
 
@@ -43,7 +40,7 @@ Task Completion Rate 与 Execution Time → EvolutionPipeline 消费评估结果
 |---|---|---|---|
 | 编排 / Agent | `agents/`, `communication/` | A | 任务分解 + 能力委派 + 群聊/私聊已接线 |
 | 沙箱 / 工具 | `utils/workspace.py`, `tools/` | B | 本地 workspace + 文件/Python 工具可用；Docker/搜索/Git 未做 |
-| 记忆 / 进化 / 模型 | `memory/`, `models/`, `optimizers/` | C | 每 Agent 记忆 + HKGAI 已接线；反思/SEW 未做 |
+| 记忆 / 模型 | `memory/`, `models/` | C | 每 Agent 独立记忆 + HKGAI 已接线；记忆 RAG/反思未做 |
 | 评测 / 交付 | `benchmark/`, `evaluators/`, `hitl/` | D | 指标/runner 框架/HITL 审批门已接线；Evaluator/数据集未做 |
 
 ## 3. 已完成（可运行）
@@ -63,7 +60,6 @@ Task Completion Rate 与 Execution Time → EvolutionPipeline 消费评估结果
 - `storages/db_stores/sqlite.py`：轻量 SQLite 存储。
 - `hitl/hitl.py`：控制台人在回路。
 - `benchmark/measures.py`、`benchmark/runner.py`：指标与评测流水线骨架。
-- `optimizers/pipeline.py`：评估结果 → workflow 进化的接线点。
 - `main.py demo` 与 `tests/test_smoke.py`：可离线自检。
 
 ## 4. 未完成清单（对应代码内 TODO(UNFINISHED)）
@@ -74,7 +70,6 @@ Task Completion Rate 与 Execution Time → EvolutionPipeline 消费评估结果
 - [x] `agents/task_planner.py` + `agents/agent_manager.py`：LLM 分解 + 能力委派 + 群聊记录。
 - [x] `communication/`：1-on-1 私聊、群聊、HITL 消息记录。
 - [x] `agents/action_agent.py`：工具调用循环与关键动作 HITL 门。
-- [ ] `models/deepseek_model.py`：真实 API、重试、超时、限流、token 统计、tools 参数。
 - [ ] `agents/task_planner.py`：任务依赖 DAG、并行调度与失败重试。
 - [ ] `agents/agent_manager.py`：任务依赖调度、失败后动态再分配和死锁检测。
 - [ ] `utils/workspace.py` → Docker 沙箱：每 Agent 一个容器、强隔离、防数据泄漏。
@@ -86,8 +81,9 @@ Task Completion Rate 与 Execution Time → EvolutionPipeline 消费评估结果
 
 - [ ] `memory/context_manager.py` + 向量检索：嵌入 + 相似度，先不引入重型向量库。
 - [ ] `memory/memory_manager.py`：把反思结果写回并做版本化。
+- [ ] Agent 记忆 RAG：任务前检索成功/失败经验，压缩后注入 prompt。
+- [ ] 结构化 reflection：由 Evaluator 判定成功/失败，生成可复用的 playbook。
 - [ ] `actions/code_extraction.py`、`actions/code_verification.py`：生成代码 → 测试验证。
-- [ ] `optimizers/optimizer.py`（SEW）：候选 workflow 生成、评估、选择、变异、迭代。
 - [ ] `benchmark/measures.py` 周边：memory on/off、多/单 Agent 消融对比。
 
 ### 低优先级（利于演示，不计评分）
