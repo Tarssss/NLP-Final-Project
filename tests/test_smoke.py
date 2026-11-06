@@ -51,10 +51,12 @@ class SmokeTest(unittest.TestCase):
     def test_agent_wiring(self) -> None:
         cfg = Config.from_file("configs/default.yaml")
         agents = cfg.build_agents()
+        by_name = {agent.name: agent for agent in agents}
         for agent in agents:
             self.assertIsNotNone(agent.workspace)
             self.assertIsNotNone(agent.long_term_memory)
-            self.assertIn("file_tool", [t.name for t in agent.tools])
+        self.assertEqual([t.name for t in by_name["planner"].tools], [])
+        self.assertIn("file_tool", [t.name for t in by_name["executor"].tools])
 
     def test_hitl_approval_policy(self) -> None:
         manager = ApprovalManager()
