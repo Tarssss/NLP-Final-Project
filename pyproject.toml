@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nlp-final-project"
-version = "0.1.0"
-description = "Multi-Agent Collaborative Platform (EvoAgentX-inspired skeleton)"
+version = "1.0.0"
+description = "Multi-Agent Collaborative Platform with DAG scheduling and evidence-based evaluation"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["pydantic>=2.7,<3", "PyYAML>=6,<7", "httpx>=0.27,<1", "scikit-learn>=1.3,<2"]
 
 [tool.setuptools.packages.find]
 include = ["evoagentx*"]

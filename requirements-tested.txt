@@ -1,0 +1,11 @@
+# Observed package versions; not a full dependency lock.
+pydantic==2.14.1
+PyYAML==6.0.3
+httpx==0.28.1
+scikit-learn==1.9.1
+numpy==2.4.6
+scipy==1.17.1
+pytest==9.1.1
+reportlab==5.0.1
+pypdf==6.21.1
+markdown-it-py==4.2.0
