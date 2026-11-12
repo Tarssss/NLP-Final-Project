@@ -1,0 +1,29 @@
+# HKGAI is the course default. Put secrets in .env, not this file.
+llm_config:
+  llm_type: HKGAILM
+  timeout: 120
+  max_retries: 2
+  temperature: 0
+  max_tokens: 2048
+runtime_dir: runtime
+memory_enabled: true
+max_workers: 3
+max_retries: 1
+python_mode: local
+agents:
+  - name: planner
+    role: manager
+    capabilities: [planning, decomposition]
+    tools: []
+  - name: researcher
+    role: researcher
+    capabilities: [research, search, analysis]
+    tools: [file_tool, search]
+  - name: executor
+    role: coder
+    capabilities: [coding, file_ops, testing]
+    tools: [file_tool, python_interpreter]
+  - name: reviewer
+    role: reviewer
+    capabilities: [review, analysis, testing]
+    tools: [file_tool, python_interpreter]

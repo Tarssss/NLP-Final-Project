@@ -1,0 +1,16 @@
+llm_config:
+  llm_type: MockLLM
+runtime_dir: runtime/offline
+memory_enabled: true
+agents:
+  - name: planner
+    role: manager
+    tools: []
+  - name: executor
+    role: coder
+    capabilities: [coding, file_ops]
+    tools: [file_tool, python_interpreter]
+  - name: reviewer
+    role: reviewer
+    capabilities: [review, analysis]
+    tools: [file_tool, python_interpreter]
