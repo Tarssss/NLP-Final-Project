@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+import os
+import time
+from typing import Any
+
+import httpx
+
+from .base_model import BaseLLM, LLMResponse
+
+
+class HKGAILM(BaseLLM):
+    """HKGAI 后端（OpenAI 兼容 /chat/completions）。
+
+    环境变量：HKGAI_API_KEY / HKGAI_BASE_URL / HKGAI_MODEL。
+    """
+
+    name = "HKGAILM"
+
+    def __init__(
+        self,
+        base_url: str | None = None,
+        model: str | None = None,
+        api_key: str | None = None,
+        timeout: float = 120.0,
+        max_retries: int = 2,
+        temperature: float = 0.0,
+        max_tokens: int = 2048,
+    ):
+        self.base_url = (base_url or os.getenv("HKGAI_BASE_URL") or "https://api1.hkgai.net/v1").rstrip("/")
+        self.model = model or os.getenv("HKGAI_MODEL") or "t2_hkgai-v3_fp8_1m_e7"
+        self.api_key = api_key or os.getenv("HKGAI_API_KEY")
+        if not self.api_key:
+            raise ValueError("缺少 HKGAI_API_KEY，请在 .env 中配置")
+        if timeout <= 0 or not 0 <= max_retries <= 5:
+            raise ValueError("timeout must be positive and max_retries must be between 0 and 5")
+        self.timeout, self.max_retries = timeout, max_retries
+        self.temperature, self.max_tokens = temperature, max_tokens
+
+    def generate(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None = None,
+    ) -> LLMResponse:
+        payload: dict[str, Any] = {"model": self.model, "messages": messages,
+                                   "temperature": self.temperature, "max_tokens": self.max_tokens}
+        if tools:
+            payload["tools"] = tools
+        for attempt in range(self.max_retries + 1):
+            try:
+                resp = httpx.post(
+                    f"{self.base_url}/chat/completions",
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                    json=payload, timeout=self.timeout,
+                )
+                if resp.status_code in {429, 500, 502, 503, 504} and attempt < self.max_retries:
+                    time.sleep(min(2 ** attempt, 8))
+                    continue
+                resp.raise_for_status()
+                break
+            except (httpx.TimeoutException, httpx.NetworkError):
+                if attempt == self.max_retries:
+                    raise
+                time.sleep(min(2 ** attempt, 8))
+        data = resp.json()
+        message = data["choices"][0]["message"]
+        return LLMResponse(
+            content=message.get("content") or "",
+            tool_calls=message.get("tool_calls") or [],
+            usage=data.get("usage") or {},
+            raw=data,
+        )
+
