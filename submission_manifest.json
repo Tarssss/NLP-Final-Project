@@ -1,0 +1,631 @@
+{
+  "source_project": "NLP-Final-Project-main.zip",
+  "verification_date": "2026-11-11",
+  "files": [
+    {
+      "path": ".env.example",
+      "bytes": 214,
+      "sha256": "187d1954e43aae92861a02f434141a76f8024f265446aa318596dfd705076609"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 143,
+      "sha256": "b48d0c2b23a114508b2dfee6901f272be72e5bfeef28bad5f2095bf6c2f7b995"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "bytes": 3109,
+      "sha256": "d5c0f18990bd61946aa6fa093583a5e698e1baffd10915cc1274696622a9bfb9"
+    },
+    {
+      "path": "configs/default.yaml",
+      "bytes": 760,
+      "sha256": "17d65f98f4784d059e9422a496ad7dc4814b38be02aea62863eaf611e7aedc69"
+    },
+    {
+      "path": "configs/offline.yaml",
+      "bytes": 373,
+      "sha256": "073511b1bea5052365585819b8fde782d408fe37e2f12b62b5a5d903777634e9"
+    },
+    {
+      "path": "data/sample_cases.json",
+      "bytes": 359,
+      "sha256": "47864ee62b42f6d84c28b1c1c2c90c589891c522500955b44839be5901128109"
+    },
+    {
+      "path": "docs/original/ARCHITECTURE.md",
+      "bytes": 7942,
+      "sha256": "66ece15ace8f27165594c8fd39623352b3f694dc9e822147aebd0ce029ca42cf"
+    },
+    {
+      "path": "docs/original/README.md",
+      "bytes": 4221,
+      "sha256": "c545187713ade1fedc2b428771dc53c7104a8a6732d4dee6cef1e95dcd9f6e74"
+    },
+    {
+      "path": "docs/RUN_GUIDE.md",
+      "bytes": 4897,
+      "sha256": "2f6297a513c2e2561f2cc5e0cb5fd3fa4f62c4ce5e7b66259ea551a1e02c5fde"
+    },
+    {
+      "path": "docs/SOURCE.md",
+      "bytes": 500,
+      "sha256": "3d84efedb817e86cc2dd1e55e6f640219a7a9032efbfda71e560732e0906cd4e"
+    },
+    {
+      "path": "evoagentx/__init__.py",
+      "bytes": 351,
+      "sha256": "8fb955df1a134688845c2b7b741c72d065282661732100413d120558cca70c60"
+    },
+    {
+      "path": "evoagentx/actions/__init__.py",
+      "bytes": 164,
+      "sha256": "4dbbc2a5b3fe198eb7783590b0d41d018a419c342c269ec34175dc81a168aa76"
+    },
+    {
+      "path": "evoagentx/actions/action.py",
+      "bytes": 771,
+      "sha256": "f88fa5417d58d9cba14721fda03b7e68ae970a62cc3b8fd847e76183804f4127"
+    },
+    {
+      "path": "evoagentx/actions/code_extraction.py",
+      "bytes": 1397,
+      "sha256": "77755d56279e6afa1d5570ae88d3aecf1e4d0f0bbaba82550c0c296782be4b2c"
+    },
+    {
+      "path": "evoagentx/actions/code_verification.py",
+      "bytes": 3752,
+      "sha256": "d162dac8853c03ff718deadefa98283cf757d4eee8f3a7d7abfd08ee4694594d"
+    },
+    {
+      "path": "evoagentx/actions/customize_action.py",
+      "bytes": 1152,
+      "sha256": "c2551efb8d894105acd2b1236de2ecbb001dadc9565c19286caf070afdc2c361"
+    },
+    {
+      "path": "evoagentx/actions/task_planning.py",
+      "bytes": 1245,
+      "sha256": "427d4d6773d88f75c433db0a6798eed83d1d9824c36cfcd39bff788779fe2959"
+    },
+    {
+      "path": "evoagentx/agents/__init__.py",
+      "bytes": 156,
+      "sha256": "15dd820e40daaa908f507225b7de2185fd22a5f94dce9995dd7d07e1e1745a91"
+    },
+    {
+      "path": "evoagentx/agents/action_agent.py",
+      "bytes": 3623,
+      "sha256": "6afbac67d16173c30b1007353ba02897bdbe89dbc74da30e621d48f53cc26cea"
+    },
+    {
+      "path": "evoagentx/agents/agent.py",
+      "bytes": 3137,
+      "sha256": "60de9567d0a61ca684c34a9522469a48a45274edde15864415218ba39620e1cb"
+    },
+    {
+      "path": "evoagentx/agents/agent_generator.py",
+      "bytes": 2874,
+      "sha256": "7b252593a0916f4d4c3b7803f1292b168a2ead2a71502ec3b67a3a825afc2516"
+    },
+    {
+      "path": "evoagentx/agents/agent_manager.py",
+      "bytes": 13986,
+      "sha256": "81e4e68dc865357a1c318e1f87d229f7018e2827044f70b21e0d8ff377d79153"
+    },
+    {
+      "path": "evoagentx/agents/task_planner.py",
+      "bytes": 5510,
+      "sha256": "f39a907261572fe286fa701f4adfbcd0a08dca81cff5e8327ac624afc7697834"
+    },
+    {
+      "path": "evoagentx/agents/workflow_reviewer.py",
+      "bytes": 2540,
+      "sha256": "778826b67feeddbd9fd5e92d8b74daae0f5085856879df6f47bac6fe77e9859a"
+    },
+    {
+      "path": "evoagentx/benchmark/__init__.py",
+      "bytes": 287,
+      "sha256": "b05ad9b72f9924517f179144c822536c619a44ea0acaafde610465e597c0a13b"
+    },
+    {
+      "path": "evoagentx/benchmark/benchmark.py",
+      "bytes": 394,
+      "sha256": "76886d9141e2eed4afdf8cad2a62bf2e158c3a977066005d7e52cda138670520"
+    },
+    {
+      "path": "evoagentx/benchmark/course_dataset.py",
+      "bytes": 966,
+      "sha256": "4df5f71fc29693c39b44af8020f056fe7947a0774e2c9b8f34c6ee1f3d6dd8f2"
+    },
+    {
+      "path": "evoagentx/benchmark/measures.py",
+      "bytes": 533,
+      "sha256": "3b0dbf28bade19d12856d21d049ce17958f4f41ff6b1552319db996a9df3a905"
+    },
+    {
+      "path": "evoagentx/benchmark/runner.py",
+      "bytes": 2291,
+      "sha256": "c1b7d1e54c4b682c6a70acb36e33ed4b64cf529e9b5981f2a007c83cef5e4c5e"
+    },
+    {
+      "path": "evoagentx/benchmark/schema.py",
+      "bytes": 384,
+      "sha256": "26e96bd225cf6c89dd5b570841d58ab0df564309d48b039ef8ff332fef363f67"
+    },
+    {
+      "path": "evoagentx/communication/__init__.py",
+      "bytes": 108,
+      "sha256": "c5156ee3ae7dbf19eb152802f4755dfeafe9dbc4f01a686e6b673d76ea5e8059"
+    },
+    {
+      "path": "evoagentx/communication/bus.py",
+      "bytes": 2506,
+      "sha256": "f2f5eebcc80774eb41a26c8cdefed40abe39f169a9dea87d60b2b1373ecf643d"
+    },
+    {
+      "path": "evoagentx/communication/conversation.py",
+      "bytes": 1538,
+      "sha256": "0ffcc032d26f0ffc4ece6bc8d760c6da8e9c058d7bcaf25e95a0e5563d9b80c0"
+    },
+    {
+      "path": "evoagentx/config.py",
+      "bytes": 6356,
+      "sha256": "9b9001cfebaf78a1420f715e8dcf7abcf4c0889cd6166112f1094b30b6cc8892"
+    },
+    {
+      "path": "evoagentx/core/__init__.py",
+      "bytes": 81,
+      "sha256": "6b96781d7affcd9b24d5caebce2ebbfab0f5dc3da8ca060dfe296a3c814ab6d3"
+    },
+    {
+      "path": "evoagentx/core/base_config.py",
+      "bytes": 464,
+      "sha256": "cc1cdcde3609b9607ed50024d74e0c5de087e02a1af927311fcf2e375fd6bfc4"
+    },
+    {
+      "path": "evoagentx/core/callbacks.py",
+      "bytes": 726,
+      "sha256": "baa5191afa55cd812e646dd6ee5731e701c39314d2bc6bca73c0dd1f5dc571fa"
+    },
+    {
+      "path": "evoagentx/core/decorators.py",
+      "bytes": 518,
+      "sha256": "dd479f722c41cb1fcb43393aea3ef5ab7a674d33e59a3f6cfb9b12e213ce0c74"
+    },
+    {
+      "path": "evoagentx/core/exception.py",
+      "bytes": 375,
+      "sha256": "cebfa6c6670afabdb7ab7083c47258371a66c3f1de60d61a74e2d5c26c9ece97"
+    },
+    {
+      "path": "evoagentx/core/logging.py",
+      "bytes": 156,
+      "sha256": "29a64bf33fa929a88c0a402e79a312dbdf54ee01a627a8efda4823a67b1252ea"
+    },
+    {
+      "path": "evoagentx/core/message.py",
+      "bytes": 948,
+      "sha256": "5fe29c72df7843f5a02ff0b67527fe64506eb356742ee956f8cc04c3b3921503"
+    },
+    {
+      "path": "evoagentx/core/metadata.py",
+      "bytes": 275,
+      "sha256": "bd976b8c22bcf9b41b1d2dc8fabd422b0ce6f5618de6abd45f67540cab854593"
+    },
+    {
+      "path": "evoagentx/core/module.py",
+      "bytes": 248,
+      "sha256": "db4f5107794498c9ca3b390cfcab881fa7b2da6d53469a5688803f54195e3132"
+    },
+    {
+      "path": "evoagentx/core/module_utils.py",
+      "bytes": 1082,
+      "sha256": "2d3acd90f171b7993ea0c5001399069edc1478c5444b174fe5d58941742b5219"
+    },
+    {
+      "path": "evoagentx/core/parser.py",
+      "bytes": 951,
+      "sha256": "3697bfcc1df6c50121e58cdabd670187370d811ce30d53a118964a5c68546c6a"
+    },
+    {
+      "path": "evoagentx/core/registry.py",
+      "bytes": 655,
+      "sha256": "43014f35653f9861778b71be60e72bd09cfdb95c8a4333c68394ab7ca1ff1725"
+    },
+    {
+      "path": "evoagentx/demo.py",
+      "bytes": 5424,
+      "sha256": "db13057003656b3c2c2dd1b7bd854a2817fa940f7319a7408f92186fda1da7ab"
+    },
+    {
+      "path": "evoagentx/evaluators/__init__.py",
+      "bytes": 59,
+      "sha256": "7fa7bb81462ee181755c5ef41600ff9cc70e98ddc02a5601277f137c3b31322b"
+    },
+    {
+      "path": "evoagentx/evaluators/evaluator.py",
+      "bytes": 6200,
+      "sha256": "46d31ecd9ba73a8aae546b2dd8bd2f0dee2a64fc88acd48fbebb0e0e76f45028"
+    },
+    {
+      "path": "evoagentx/frameworks/__init__.py",
+      "bytes": 85,
+      "sha256": "cad5a17df9f0981e53e3174d6fe8042673e339a6d6f4e9912993367195010197"
+    },
+    {
+      "path": "evoagentx/frameworks/multi_agent_debate/__init__.py",
+      "bytes": 50,
+      "sha256": "598df0c8777fcb5c58e8bd5f4296d8d0dad4e709809f32c95dabf2da458e8664"
+    },
+    {
+      "path": "evoagentx/frameworks/multi_agent_debate/debate.py",
+      "bytes": 375,
+      "sha256": "9c03d5f0fa3494a16a3057388d8053121a16278569341421a47e02362ccfb741"
+    },
+    {
+      "path": "evoagentx/hitl/__init__.py",
+      "bytes": 129,
+      "sha256": "2f626ceeef4acc147a7c1f32e06124c1f3b9fbb6f8ebe2296be903647e89bbd5"
+    },
+    {
+      "path": "evoagentx/hitl/approval_manager.py",
+      "bytes": 1675,
+      "sha256": "4f8fbe81e2a23c2760256d4714459724684b1733571f038ec3e86297b466fc69"
+    },
+    {
+      "path": "evoagentx/hitl/hitl.py",
+      "bytes": 1107,
+      "sha256": "a80aa2826ec84c3d7641515ad16cf05fed406817630c147becaba73ab54e42a4"
+    },
+    {
+      "path": "evoagentx/hitl/interceptor_agent.py",
+      "bytes": 858,
+      "sha256": "6a672aed9513a234b3ce85d4acd7d3867613ac5275caf7281d250a83a2ce0377"
+    },
+    {
+      "path": "evoagentx/hitl/workflow_editor.py",
+      "bytes": 1103,
+      "sha256": "15fae4e67a730c30d75f6be5945c8dc0b1303e0c64e0d55220f15dbff92aa976"
+    },
+    {
+      "path": "evoagentx/memory/__init__.py",
+      "bytes": 283,
+      "sha256": "248459d35390383c68f1228d381f5bf1536acc61f5e876013c8be0e20f738456"
+    },
+    {
+      "path": "evoagentx/memory/context_manager.py",
+      "bytes": 1065,
+      "sha256": "2d23e50ad6740cd84ba77370b82877d7c4bad2d2224ceb7e7f96f5c0ab566220"
+    },
+    {
+      "path": "evoagentx/memory/long_term_memory.py",
+      "bytes": 3301,
+      "sha256": "7f46f40febd0fd291dbc2ba26dab43891e41fe07ac9bad863850ae7b292289bd"
+    },
+    {
+      "path": "evoagentx/memory/memory.py",
+      "bytes": 722,
+      "sha256": "00f8633db9d8a535680e9a929d452adb3b08073722a814f8ba559ed85824ea17"
+    },
+    {
+      "path": "evoagentx/memory/memory_manager.py",
+      "bytes": 3385,
+      "sha256": "b8f03747a38e115d2e9826d33b04812c60a168bd694e399ddd6000f342ec39dc"
+    },
+    {
+      "path": "evoagentx/models/__init__.py",
+      "bytes": 356,
+      "sha256": "0adc07c39e9727f6a86509aeed437fd1355922b3cd00549ba8375915533e2141"
+    },
+    {
+      "path": "evoagentx/models/base_model.py",
+      "bytes": 1056,
+      "sha256": "6ed5157e7fc4a4057408503c89fea45a7691e6b6d5c47037313e083174f06f7c"
+    },
+    {
+      "path": "evoagentx/models/deepseek_model.py",
+      "bytes": 614,
+      "sha256": "acf867439892f8974d91e4350aaae0f7b053fefca6d2b0e27bb66b0e20bbbd0c"
+    },
+    {
+      "path": "evoagentx/models/hkgai_model.py",
+      "bytes": 2639,
+      "sha256": "51bd10315a660c5ef18e61d7b6ace137e02fe598222becff151f08f66128deca"
+    },
+    {
+      "path": "evoagentx/models/mock_model.py",
+      "bytes": 594,
+      "sha256": "1ddb8f6a73fbf1a6bdef7e3794cf9f3e4ac1f8396b187dd692bc9a1051365381"
+    },
+    {
+      "path": "evoagentx/models/model_configs.py",
+      "bytes": 755,
+      "sha256": "811b767d9f018702065009525bf8e6c4b6ede6a4e0b964d3b87e8cf0d3bebe46"
+    },
+    {
+      "path": "evoagentx/models/model_utils.py",
+      "bytes": 1046,
+      "sha256": "e7eb973c851af33c05b31b3301843b690af06008ef4cc69815bc10887054faf0"
+    },
+    {
+      "path": "evoagentx/prompts/__init__.py",
+      "bytes": 68,
+      "sha256": "d8fa1b9b45dbd8163eb0e24bab832b9ce49acc54ac4f28cd06ede1d2287b61be"
+    },
+    {
+      "path": "evoagentx/prompts/template.py",
+      "bytes": 305,
+      "sha256": "86000f554120412f98a6b5fb53dd4ed2aaf4962194594c118731642a6e674e56"
+    },
+    {
+      "path": "evoagentx/prompts/workflow/__init__.py",
+      "bytes": 40,
+      "sha256": "add2e0fdef65eb13181fcfeb251e31348d69e49532654c409906f6cec83ca8db"
+    },
+    {
+      "path": "evoagentx/prompts/workflow/task_planning.py",
+      "bytes": 318,
+      "sha256": "00974aea5f4bf286ec4a31721f6c1ca5689f2a3397b0d5e4775038be9b9af64b"
+    },
+    {
+      "path": "evoagentx/rag/__init__.py",
+      "bytes": 98,
+      "sha256": "9344dbf087d71edcdc49e68be16acc88d49dd6d9e82680fc97e115f9d0dfad2f"
+    },
+    {
+      "path": "evoagentx/rag/embeddings/__init__.py",
+      "bytes": 98,
+      "sha256": "58d3670a73db0d9fac1079355b35314e216c6ecf1043416ef606439354fd9daf"
+    },
+    {
+      "path": "evoagentx/rag/embeddings/base.py",
+      "bytes": 1386,
+      "sha256": "dae6c66eab40c737affa2bf7cd1b956e4eabadb1f6ce55c531f13587a70c43c8"
+    },
+    {
+      "path": "evoagentx/rag/rag.py",
+      "bytes": 4536,
+      "sha256": "f693023cfbbdd46a4d8938248339d580b67797c047b8e1700a73ea0f86f562b0"
+    },
+    {
+      "path": "evoagentx/rag/retrievers/__init__.py",
+      "bytes": 78,
+      "sha256": "5833bc2cc2c809f1cc1cb0adf4e997743843bd47ee6b994de088ff17ba184c8c"
+    },
+    {
+      "path": "evoagentx/rag/retrievers/vector_retriever.py",
+      "bytes": 1480,
+      "sha256": "565f0b56fdc7ecae26e87e5cf9cb325bddedfb28b957aa1d21aea5cad51fb101"
+    },
+    {
+      "path": "evoagentx/rag/schema.py",
+      "bytes": 256,
+      "sha256": "31e55d10cd720a243c3ee14b2af6f0917a98d9db3d1d762423a3db6f8622a8df"
+    },
+    {
+      "path": "evoagentx/storages/__init__.py",
+      "bytes": 121,
+      "sha256": "ef875e83a15591cf42fcc9d5f8d25560dc784b720ff1de6db218df2248515104"
+    },
+    {
+      "path": "evoagentx/storages/base.py",
+      "bytes": 473,
+      "sha256": "2dbf1ac32af0f7c19cbaa547332da24eebe1fd9009f483c396f482b0ae930718"
+    },
+    {
+      "path": "evoagentx/storages/db_stores/__init__.py",
+      "bytes": 60,
+      "sha256": "aaf8e0f6e1491a1c0eb4c8d6224c94a3fe30dd2c83bd680c7af0a8dca9aa03a6"
+    },
+    {
+      "path": "evoagentx/storages/db_stores/sqlite.py",
+      "bytes": 5034,
+      "sha256": "86026aeee7faffe18ae7f1a31d7ddfc7cc093359815e56bc0445424ce488582e"
+    },
+    {
+      "path": "evoagentx/storages/schema.py",
+      "bytes": 381,
+      "sha256": "ad3c6fa5edded4c40e5ce35f68fe2cbfef691415708c80953bbad535ad8c7ff4"
+    },
+    {
+      "path": "evoagentx/storages/vectore_stores/__init__.py",
+      "bytes": 98,
+      "sha256": "6b9cb1c8279add83bb403ba943fd30c52f55dcc23fea865209a0910adc4351bc"
+    },
+    {
+      "path": "evoagentx/storages/vectore_stores/base.py",
+      "bytes": 3275,
+      "sha256": "0b3471807960764aa00ff92990ebc353cfe9bd11585c8434f48176f666517a1c"
+    },
+    {
+      "path": "evoagentx/tools/__init__.py",
+      "bytes": 185,
+      "sha256": "920ef2df241b6976d906a01e03ebf6b012261c8b167a44d2b39527ce427dc9d3"
+    },
+    {
+      "path": "evoagentx/tools/file_tool.py",
+      "bytes": 2575,
+      "sha256": "0fbe3abbdf23234386b3c90729db10b1557f42379230f531390e2e517aa48816"
+    },
+    {
+      "path": "evoagentx/tools/git_tool.py",
+      "bytes": 3963,
+      "sha256": "8b9b0bdde6f98489eee2b489b00bfd3c81ed3fe18886e08602df2f113d8bf1d0"
+    },
+    {
+      "path": "evoagentx/tools/interpreter_python.py",
+      "bytes": 4960,
+      "sha256": "2ff75d072a71b1cbc290c2f2dc1559c11e91aa20b1b1ddf822c7d4a65822b13c"
+    },
+    {
+      "path": "evoagentx/tools/search_base.py",
+      "bytes": 2967,
+      "sha256": "f8d6abfde5beba84968bbb025a9202285c3887990f884958a414107ff2ec3607"
+    },
+    {
+      "path": "evoagentx/tools/tool.py",
+      "bytes": 2457,
+      "sha256": "85850413962f9e9075c1c7801ebd56e9e6bfbbf639456f2efee5bfe742d54203"
+    },
+    {
+      "path": "evoagentx/utils/__init__.py",
+      "bytes": 115,
+      "sha256": "cab0f8819c755bb047ff3d5bb724896265f51076f34c761e3160c037cc105fb1"
+    },
+    {
+      "path": "evoagentx/utils/env.py",
+      "bytes": 608,
+      "sha256": "cacdc6af78ee18e2d0c6e7bccce1b9f6deb684112aa12c1fe4c76d4689158c15"
+    },
+    {
+      "path": "evoagentx/utils/utils.py",
+      "bytes": 428,
+      "sha256": "5ad3d83125c533bce27ced988c9a97758d2a0bf5668e5c036167774a7324be75"
+    },
+    {
+      "path": "evoagentx/utils/workspace.py",
+      "bytes": 1339,
+      "sha256": "0498e9220c065e9eedc0fc0f93e71247d590bcfd9baf899517bb23c17de9ab44"
+    },
+    {
+      "path": "examples/sequential_workflow.py",
+      "bytes": 376,
+      "sha256": "9d90f1ed906ecaa49c39a7083e730e139779a7e66323b0d81e95a2b832f51cc1"
+    },
+    {
+      "path": "examples/workflow_demo_with_tools.py",
+      "bytes": 550,
+      "sha256": "b15813fbf995b786c69114dbb8d261aa2d82a678e8a528b046268c18a3d3d335"
+    },
+    {
+      "path": "main.py",
+      "bytes": 4740,
+      "sha256": "567b7051fc3ea70ab905ec081d1ea325bab643fa37a96593da48b48c9ae14482"
+    },
+    {
+      "path": "Makefile",
+      "bytes": 139,
+      "sha256": "2a031f4ba3c0f5210b37fe9ffb983248a7e973a9b6c5581395d09bd6f1a2553e"
+    },
+    {
+      "path": "output/pdf/Project_Report_zh.pdf",
+      "bytes": 351771,
+      "sha256": "be5036cc038e570c6a38be41326d5845241cae229d8d8c2b6a784af96b64b8f8"
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 422,
+      "sha256": "7445d42cb4407204f769e2bc98954289de6250bd920eb2bade4a0f566d940e49"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4293,
+      "sha256": "dd44b7b6298296a7224bd2d2b4570fcd6a85782d3db5e81efbc26a748d63f2b6"
+    },
+    {
+      "path": "report/Project_Report_zh.md",
+      "bytes": 13270,
+      "sha256": "4cc4df0e92e653521d1a10a99644aedab3dacecbe6fb45cb6d3199ac7fecb1de"
+    },
+    {
+      "path": "requirements-dev.txt",
+      "bytes": 88,
+      "sha256": "c5fe6a9e4632f9a897a7c44b836ab464471f8df1d83094bc36ec067b4f7012cc"
+    },
+    {
+      "path": "requirements-tested.txt",
+      "bytes": 227,
+      "sha256": "1799d776b8e6100a6c02f0d80bc41e68edc617baef377d0eda66aa26a0ef387c"
+    },
+    {
+      "path": "requirements.txt",
+      "bytes": 67,
+      "sha256": "8e5d9249575f83b1cb2739b6518fae35c5b55cad63f5979e7829c229e3d54171"
+    },
+    {
+      "path": "results/offline_demo/demo_result.json",
+      "bytes": 28677,
+      "sha256": "2aa76a345f2aa27c6632d3624a0a48e225775b4fe07e657c75d1729e97faf71e"
+    },
+    {
+      "path": "results/offline_demo/messages.jsonl",
+      "bytes": 4991,
+      "sha256": "f61c2f538acd0fa1060830a53a195bdf54ac7df705557134d6c89d09a554c41f"
+    },
+    {
+      "path": "results/offline_demo/runtime/memory/calculator.jsonl",
+      "bytes": 1150,
+      "sha256": "098df8777afe818b1b04961c83b1f2d96c2ff3068bcbaf276dd6bafdbce17b72"
+    },
+    {
+      "path": "results/offline_demo/runtime/memory/collector.jsonl",
+      "bytes": 746,
+      "sha256": "f1d9addc28be89d2be88ed93a5e63f2b85e1492694a08a69ef9208253281c78c"
+    },
+    {
+      "path": "results/offline_demo/runtime/memory/reviewer.jsonl",
+      "bytes": 1877,
+      "sha256": "6e10be85ef0cab907a2b940951c8fce5088f6886cc17e741df7a0c34482575d4"
+    },
+    {
+      "path": "results/offline_demo/runtime/workspaces/calculator/summary.json",
+      "bytes": 36,
+      "sha256": "d777bdbb0529a4e39b22f49600938af52c4c6192707cccf7daaa3f1ef3554202"
+    },
+    {
+      "path": "results/offline_demo/runtime/workspaces/reviewer/review.json",
+      "bytes": 18,
+      "sha256": "ccc3fae10dd021df9f4db760bba8b17988093742d4ba13491d2243af9a38833a"
+    },
+    {
+      "path": "results/tests.xml",
+      "bytes": 5313,
+      "sha256": "8dd5933d134096ed21b16ec1570eace3b84a9cf57923ab994c17d21a6754ad6d"
+    },
+    {
+      "path": "results/validation_summary.json",
+      "bytes": 8398,
+      "sha256": "affa1f08746a7615bae6312771ebc818d2ce378e925d38041be51eefad190b2a"
+    },
+    {
+      "path": "scripts/build_report.py",
+      "bytes": 6822,
+      "sha256": "156cc7c56d1d046741d232a7463d0055d4fd8a7d6baadd2028db56e086b84c1c"
+    },
+    {
+      "path": "tests/__init__.py",
+      "bytes": 1,
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "path": "tests/test_evaluation_and_loop.py",
+      "bytes": 7157,
+      "sha256": "530311621f1207eb4c92d812416d95c9b28bf81fbb31bab834df35edd11ef900"
+    },
+    {
+      "path": "tests/test_memory_rag.py",
+      "bytes": 5073,
+      "sha256": "1e6ee5936dd5cf031794acc575e4054954ac52f261121cdb5424b1b347c5bd23"
+    },
+    {
+      "path": "tests/test_orchestration.py",
+      "bytes": 10159,
+      "sha256": "d549d5978fefc3bd4bb626361f91811a257d1f36d6bc53147949ac691d1b11fc"
+    },
+    {
+      "path": "tests/test_smoke.py",
+      "bytes": 2824,
+      "sha256": "81c286b60ea4dcb80dc73a7fb0d2f40de495178d7b1744492144b21ddc71c474"
+    },
+    {
+      "path": "tests/test_storage.py",
+      "bytes": 2183,
+      "sha256": "b41896641802511f5789bf4092d0cf778f3c48e3ebd027908bec49688be82f36"
+    },
+    {
+      "path": "tests/test_tools.py",
+      "bytes": 7132,
+      "sha256": "1e2ae9f746bfadc56a03ceece7062a2a36d5f06de22af309d08685c3110d80d7"
+    }
+  ]
+}
