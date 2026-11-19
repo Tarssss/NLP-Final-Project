@@ -1,0 +1,8 @@
+[
+  {
+    "case_id": "example-json",
+    "goal": "Return exactly the JSON object {\"sum\": 12, \"count\": 3}. Use a single subtask so its final output is valid JSON with no prose.",
+    "acceptance": [{"type": "json_equals", "value": {"sum": 12, "count": 3}}],
+    "metadata": {"source": "illustrative example, not the official course dataset"}
+  }
+]
