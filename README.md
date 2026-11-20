@@ -29,8 +29,16 @@ Copy-Item .env.example .env
 
 - `--interactive`：允许澄清以及文件删除、Git commit/push 审批；不启用时拒绝需审批操作。
 - `--no-memory`：完全关闭个人记忆读取与写入。
+- `--no-skills`：关闭按角色注入的流水化技能 SOP（消融实验用）。
 - `--single-agent`：一个 Agent 持有原 Worker 的能力及工具并集，执行同一任务流程。
 - `--memory-dir runtime/shared-memory`：显式复用跨次记忆。默认各次运行隔离，防止旧产物或测试记忆污染结果。
+
+## 流水化技能（Skills）
+
+`configs/skills/*.md` 定义按角色生效的 SOP（工具失败纪律、步数收尾纪律、各角色流水线等），
+Agent 执行前按角色/能力命中的技能文本会注入其提示词；任务运行时失败（步数耗尽等）会沉淀为
+低置信经验供后续检索。新增技能只需按 [技能编写指南](configs/skills/README.md) 加一个 Markdown
+文件，不用改代码。
 
 ## 独立验收
 
