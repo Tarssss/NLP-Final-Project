@@ -7,6 +7,7 @@ llm_config:
   max_tokens: 2048
 runtime_dir: runtime
 memory_enabled: true
+skills_enabled: true
 max_workers: 3
 max_retries: 1
 python_mode: local

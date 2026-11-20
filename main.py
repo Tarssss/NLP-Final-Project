@@ -37,6 +37,8 @@ def main() -> int:
         command.add_argument("--config", default=str(ROOT / "configs/default.yaml"))
         command.add_argument("--output", type=Path)
         command.add_argument("--no-memory", action="store_true")
+        command.add_argument("--no-skills", action="store_true",
+                             help="Disable role SOP skill injection for ablation")
         command.add_argument("--memory-dir", help="Opt into a reusable per-agent memory directory")
         command.add_argument("--single-agent", action="store_true")
         command.add_argument("--interactive", action="store_true", help="Ask for high-risk approvals/clarifications")
@@ -55,6 +57,7 @@ def main() -> int:
         else:
             cfg = Config.from_file(args.config)
             cfg.memory_enabled = cfg.memory_enabled and not args.no_memory
+            cfg.skills_enabled = cfg.skills_enabled and not args.no_skills
             if args.memory_dir:
                 cfg.memory_dir = str(Path(args.memory_dir).resolve())
             run_id = uuid.uuid4().hex[:12]
