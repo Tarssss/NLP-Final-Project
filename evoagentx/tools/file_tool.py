@@ -1,10 +1,20 @@
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 from typing import Any
 
 from .tool import Tool
 from ..utils.workspace import AgentWorkspace
+
+
+def sha256_of(path: Path) -> str:
+    """文件 SHA-256（正本校验用）；工具级自动计算，不依赖模型自觉。"""
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 class FileTool(Tool):
@@ -36,12 +46,12 @@ class FileTool(Tool):
         if mode == "write":
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(kwargs.get("content", ""), encoding="utf-8")
-            return str(target)
+            return {"path": str(target), "sha256": sha256_of(target)}
         if mode == "append":
             target.parent.mkdir(parents=True, exist_ok=True)
             with open(target, "a", encoding="utf-8") as fh:
                 fh.write(kwargs.get("content", ""))
-            return str(target)
+            return {"path": str(target), "sha256": sha256_of(target)}
         if mode == "update":
             old = kwargs.get("old", "")
             new = kwargs.get("new", "")
@@ -51,7 +61,7 @@ class FileTool(Tool):
             if old not in content:
                 raise ValueError("Text to replace was not found")
             target.write_text(content.replace(old, new), encoding="utf-8")
-            return str(target)
+            return {"path": str(target), "sha256": sha256_of(target)}
         if mode == "delete":
             if target.exists():
                 target.unlink()
