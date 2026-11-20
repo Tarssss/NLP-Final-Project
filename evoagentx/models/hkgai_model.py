@@ -58,7 +58,7 @@ class HKGAILM(BaseLLM):
                     continue
                 resp.raise_for_status()
                 break
-            except (httpx.TimeoutException, httpx.NetworkError):
+            except (httpx.TimeoutException, httpx.TransportError):
                 if attempt == self.max_retries:
                     raise
                 time.sleep(min(2 ** attempt, 8))

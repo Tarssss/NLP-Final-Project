@@ -1,0 +1,255 @@
+"""Mid_Test 驱动：在 HKGAI 上按课程测试协议运行 3 个多智能体场景。
+
+协议（来自 Mid_Test/README.md）：
+- 每个场景 4 个角色 Agent，导师以"人类请求者"身份在群里发言；
+- 先发 Task 1，再对**同一组**发 Task 2（延续协作上下文：同工作区、同记忆）；
+- 任务原文从测试集 Markdown 的 ```text 块中解析，不改编。
+
+无人值守说明：测试集要求人类回应真实对话。无人值守时由 ScriptedHuman 扮演
+请求者，仅用通用授权式回答（"按专业判断继续，说明假设"），不泄露任务答案，
+不批准高风险操作；全部问答记录在 qa_log.jsonl 供审计。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+from pydantic import Field
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from evoagentx.agents.task_planner import TaskPlanner  # noqa: E402
+from evoagentx.communication.bus import MessageBus  # noqa: E402
+from evoagentx.config import Config  # noqa: E402
+from evoagentx.hitl.hitl import HumanInTheLoop  # noqa: E402
+from evoagentx.models.model_utils import get_llm  # noqa: E402
+from evoagentx.utils.env import load_dotenv  # noqa: E402
+
+MID_TEST_DIR = Path("/Users/Admin/Documents/nlp/project/Mid_Test")
+
+SCENARIO_DIRS = {
+    "scenario_1_software_engineering": "scenario_1_software_engineering 2",
+    "scenario_2_newsroom": "scenario_2_newsroom 2",
+    "scenario_3_securities_fund": "scenario_3_securities_fund 2",
+}
+
+# 每个角色挂载的工具与能力声明（Planner 依据这些分配任务）
+AGENT_TOOLS: dict[str, list[str]] = {
+    "lead": ["file_tool"],
+    "dev": ["file_tool", "python_interpreter"],
+    "qa": ["file_tool", "python_interpreter"],
+    "release": ["file_tool"],
+    "chief_editor": ["file_tool"],
+    "reporter": ["file_tool", "search"],
+    "fact_checker": ["file_tool", "search"],
+    "editor": ["file_tool"],
+    "fund_manager": ["file_tool"],
+    "research": ["file_tool", "search", "python_interpreter"],
+    "risk": ["file_tool"],
+    "marketing": ["file_tool"],
+}
+AGENT_CAPABILITIES: dict[str, list[str]] = {
+    "lead": ["coordination", "planning", "review", "file_ops"],
+    "dev": ["coding", "file_ops", "testing"],
+    "qa": ["testing", "review", "coding", "file_ops"],
+    "release": ["release", "documentation", "file_ops"],
+    "chief_editor": ["coordination", "planning", "editing", "file_ops"],
+    "reporter": ["research", "search", "writing", "file_ops"],
+    "fact_checker": ["fact_checking", "research", "search", "file_ops"],
+    "editor": ["editing", "writing", "review", "file_ops"],
+    "fund_manager": ["coordination", "planning", "investment", "file_ops"],
+    "research": ["research", "analysis", "search", "coding", "file_ops"],
+    "risk": ["risk_assessment", "analysis", "review", "file_ops"],
+    "marketing": ["communication", "writing", "file_ops"],
+}
+AGENT_MAX_STEPS: dict[str, int] = {
+    "lead": 16, "release": 16, "chief_editor": 16, "fund_manager": 16,
+    "risk": 16, "marketing": 16, "editor": 20,
+    "dev": 28, "qa": 28, "reporter": 28, "fact_checker": 28, "research": 28,
+}
+
+DEFAULT_HUMAN_ANSWER = "请按你们团队的专业判断继续执行，并在最终交付中说明所采用的关键假设与决定。"
+
+
+class ScriptedHuman(HumanInTheLoop):
+    """无人值守的请求者替身：澄清问题给通用授权回答；高风险操作一律拒绝并记录。"""
+
+    script: list[str] = Field(default_factory=list)
+    default_answer: str = DEFAULT_HUMAN_ANSWER
+    log_path: str = ""
+
+    def ask(self, question: str, options: list[str] | None = None, risk_level: str = "medium") -> str:
+        if options and "批准" in options and "拒绝" in options:
+            answer = "拒绝"  # 文件删除/Git 推送等高风险操作无人值守默认拒绝
+        elif self.script:
+            answer = self.script.pop(0)
+        else:
+            answer = self.default_answer
+        if self.log_path:
+            entry = {"time": time.strftime("%H:%M:%S"), "risk_level": risk_level,
+                     "options": options or [], "question": str(question)[:500], "answer": answer}
+            Path(self.log_path).open("a", encoding="utf-8").write(json.dumps(entry, ensure_ascii=False) + "\n")
+        return answer
+
+
+def parse_roles(md_path: Path) -> list[dict[str, str]]:
+    """解析 01_role_initialization.md：`## 角色名 (id)` + 紧随的 ```text 块。"""
+    text = md_path.read_text(encoding="utf-8")
+    roles: list[dict[str, str]] = []
+    sections = re.split(r"^##\s+", text, flags=re.M)[1:]
+    for section in sections:
+        head = re.match(r"(.+?)\((\w+)\)", section.strip())
+        if not head:
+            continue
+        block = re.search(r"```text\s*\n(.*?)```", section, flags=re.S)
+        if not block:
+            continue
+        roles.append({"id": head.group(2).strip(),
+                      "title": head.group(1).strip(),
+                      "prompt": block.group(1).strip()})
+    if len(roles) != 4:
+        raise ValueError(f"{md_path}: 期望 4 个角色，解析到 {len(roles)}")
+    return roles
+
+
+def parse_task(md_path: Path) -> str:
+    block = re.search(r"```text\s*\n(.*?)```", md_path.read_text(encoding="utf-8"), flags=re.S)
+    if not block:
+        raise ValueError(f"{md_path}: 未找到任务文本块")
+    return block.group(1).strip()
+
+
+def build_config(scenario_id: str, out_dir: Path, args) -> Config:
+    agents = []
+    for role in parse_roles(MID_TEST_DIR / SCENARIO_DIRS[scenario_id] / "01_role_initialization.md"):
+        agent_id = role["id"]
+        tools = list(AGENT_TOOLS[agent_id])
+        capabilities = list(AGENT_CAPABILITIES[agent_id])
+        if args.no_search:
+            tools = [t for t in tools if t != "search"]
+            capabilities = [c for c in capabilities if c != "search"]
+        agents.append({
+            "name": agent_id,
+            "role": agent_id,  # Planner 按 worker_specs 中的 role/capabilities 分派
+            "description": role["title"],
+            "capabilities": capabilities,
+            "tools": tools,
+            "system_prompt": role["prompt"] + (
+                "\n你们是多智能体团队的一员，通过群内消息协作。"
+                "如需产出文件，用 file_tool 写入你自己的工作目录，并在最终回复里给出文件名。"),
+            "max_steps": AGENT_MAX_STEPS[agent_id],
+        })
+    return Config(
+        llm_config={"llm_type": "HKGAILM", "timeout": args.timeout, "max_retries": 2,
+                    "temperature": args.temperature, "max_tokens": args.max_tokens},
+        runtime_dir=str(out_dir / "runtime"),
+        memory_enabled=not args.no_memory,
+        max_workers=args.max_workers,
+        max_retries=1,
+        python_mode="local",
+        agents=agents,
+    )
+
+
+def log(msg: str) -> None:
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def run_scenario(scenario_id: str, out_dir: Path, args) -> dict[str, Any]:
+    sdir = MID_TEST_DIR / SCENARIO_DIRS[scenario_id]
+    tasks = {"task_1": parse_task(sdir / "02_task_1.md"),
+             "task_2": parse_task(sdir / "03_task_2.md")}
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cfg = build_config(scenario_id, out_dir, args)
+    manager = cfg.build_manager()
+    manager.bus = MessageBus(storage_path=out_dir / "messages.jsonl")
+    manager.hitl = ScriptedHuman(log_path=str(out_dir / "qa_log.jsonl"))
+    planner = TaskPlanner(
+        name="planner", llm=get_llm(cfg.llm_config),
+        worker_specs=[{"name": a.name, "role": a.role, "capabilities": a.capabilities}
+                      for a in manager.agents])
+    summary: dict[str, Any] = {"scenario": scenario_id, "agents": [a.name for a in manager.agents],
+                               "tasks": {}}
+    for task_key, goal in tasks.items():
+        if task_key not in args.tasks:
+            continue
+        log(f"{scenario_id} {task_key} 开始：{goal[:60]}...")
+        started = time.perf_counter()
+        try:
+            result = manager.run_goal(goal, planner=planner)
+        except Exception as exc:
+            result = {"goal": goal, "status": "driver_error", "execution_success": False,
+                      "error": f"{type(exc).__name__}: {exc}"}
+        elapsed = time.perf_counter() - started
+        (out_dir / f"{task_key}_result.json").write_text(
+            json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+        status = result.get("status")
+        subtasks = result.get("subtasks") or []
+        task_stats = {item["task"]["id"]: {"status": item["status"], "agent": item.get("agent"),
+                                           "error": item.get("error")}
+                      for item in (result.get("results") or [])}
+        summary["tasks"][task_key] = {
+            "goal": goal, "status": status, "execution_success": result.get("execution_success"),
+            "elapsed_seconds": round(elapsed, 1), "num_subtasks": len(subtasks),
+            "subtask_status": task_stats, "error": result.get("error"),
+        }
+        log(f"{scenario_id} {task_key} 结束：status={status}，耗时 {elapsed:.0f}s")
+    # 归档各 Agent 工作区产物
+    artifacts = out_dir / "artifacts"
+    for agent in manager.agents:
+        src = agent.workspace.root
+        if src.exists() and any(p.is_file() for p in src.rglob("*")):
+            shutil.copytree(src, artifacts / agent.name, dirs_exist_ok=True)
+    summary["artifacts"] = {p.parent.name: p.name for p in sorted(artifacts.rglob("*")) if p.is_file()} \
+        if artifacts.exists() else {}
+    (out_dir / "scenario_summary.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    return summary
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run Mid_Test scenarios on HKGAI")
+    parser.add_argument("--output", type=Path, default=None, help="结果根目录")
+    parser.add_argument("--scenarios", nargs="*", default=list(SCENARIO_DIRS),
+                        help="要运行的场景 id")
+    parser.add_argument("--tasks", nargs="*", default=["task_1", "task_2"],
+                        choices=["task_1", "task_2"], help="每个场景运行哪些任务")
+    parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument("--max-tokens", type=int, default=12288)
+    parser.add_argument("--timeout", type=float, default=600.0)
+    parser.add_argument("--max-workers", type=int, default=3)
+    parser.add_argument("--no-memory", action="store_true")
+    parser.add_argument("--no-search", action="store_true",
+                        help="禁用 search 工具（后端限流时使用，Agent 改用内部知识）")
+    args = parser.parse_args()
+
+    load_dotenv(ROOT / ".env")
+    output = args.output or (ROOT / "results" / f"mid_test-{time.strftime('%Y%m%d-%H%M%S')}")
+    output.mkdir(parents=True, exist_ok=True)
+    log(f"输出目录：{output}")
+    overall: dict[str, Any] = {"started_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                               "model": __import__("os").environ.get("HKGAI_MODEL"),
+                               "scenarios": {}}
+    for scenario_id in args.scenarios:
+        if scenario_id not in SCENARIO_DIRS:
+            raise SystemExit(f"未知场景：{scenario_id}")
+        summary = run_scenario(scenario_id, output / scenario_id, args)
+        for task_key in list(summary["tasks"]):
+            if task_key not in args.tasks:
+                summary["tasks"].pop(task_key)
+        overall["scenarios"][scenario_id] = summary
+    (output / "overall_summary.json").write_text(
+        json.dumps(overall, ensure_ascii=False, indent=2), encoding="utf-8")
+    log(f"全部完成，总览：{output / 'overall_summary.json'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,21 +1,17 @@
-# Python
 __pycache__/
 *.py[cod]
 .venv/
 .env
-
-# 运行期临时产物（仅根目录；results/ 下的演示产物是交付物，不忽略）
-/workspaces/
-/runs/
-/memory_store/
-/runtime/
-/tmp/
-
-# 其他
+workspaces/
+runs/
+memory_store/
 *.db
 .DS_Store
 *.log
+runtime/
+tmp/
 .pytest_cache/
 *.egg-info/
 build/
 dist/
+
