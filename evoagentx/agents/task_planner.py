@@ -64,7 +64,7 @@ class TaskPlanner(Agent):
     capabilities: list[str] = Field(default_factory=lambda: ["planning", "decomposition"])
     worker_specs: list[dict[str, Any]] = Field(default_factory=list)
 
-    def plan(self, goal: str, max_tasks: int = 8) -> list[dict[str, Any]]:
+    def plan(self, goal: str, max_tasks: int = 10) -> list[dict[str, Any]]:
         if self.llm is None:
             raise ValueError("TaskPlanner 未配置 LLM")
         system = (
@@ -72,33 +72,64 @@ class TaskPlanner(Agent):
             "每个元素包含 id（唯一字符串）、title、role（researcher/coder/reviewer/general）、"
             "description（具体操作和验收标准）、depends_on（前置任务 id 数组）。"
             "只有真正独立的任务才没有依赖；下游将显式收到前置任务的输出文本。"
-            "每个 Agent 的文件目录独立，不得假定可以读取其他 Agent 的文件。"
+            "每个 Agent 的文件目录独立，但所有 Agent 都有 shared_read 只读工具，"
+            "审阅/核查/测试类任务的 description 中必须指示：用 shared_read 读取上游交付的文件正本，"
+            "不得仅凭交接摘要下结论。"
             "可以加 capabilities（必需能力数组）和 max_retries（0 到 5）。"
             "不要编造用户尚未提供的事实；缺少必要信息时返回 "
             '{"clarification":"需要向用户确认的问题"}。'
+            "交付纪律："
+            "（1）同一交付物只指定唯一正本（明确到哪个角色产出哪个文件），禁止并行产出多版本；"
+            "（2）测试/评审类任务发现的必改项，必须有显式的修复子任务和依赖它的复验子任务，"
+            "未安排复验之前不得安排『最终交付/签发/打包发布』类任务；"
+            "（3）修复任务的 description 必须引用缺陷编号或原审核条目，复验任务必须逐条对照。"
+            "（4）最终验收评审不得与签发合并，也不得是最后一个子任务：其后必须跟随"
+            "『终审缺陷修复』（依赖验收评审）与『复验并签发』（依赖修复）两个子任务；"
+            "验收评审的 description 要求逐条编号输出必改项（含文档与实现一致性问题，无则写 0 条）；"
+            "修复任务必须分派给**缺陷文件的所有者角色**（文件在谁的工作区就由谁修），"
+            "逐条对照编号并同步修订全部相关文档，禁止以『不在写入范围』为由拒修——"
+            "文件不在你工作区时用 shared_read 核对、由 planner 改派所有者；"
+            "签发任务以复验通过为前提。"
+            "（5）涉及 UI/网页交付的任务，description 中要求用 browser_check 做真实渲染验证并产出截图存证。"
         )
         if self.worker_specs:
             system += (
                 "\n实际可用 Worker 如下。只能使用其中已有的 role/capabilities；"
+                "capabilities 必须从对应 Worker 已声明的能力中逐字选取（拿不准就省略，"
+                "角色匹配即可分派），不得发明新能力词；"
                 "不要为不可用角色安排任务，缺少必要能力时请求用户澄清：\n"
                 + json.dumps(self.worker_specs, ensure_ascii=False)
             )
-        response = self.llm.generate([
-            {"role": "system", "content": system},
-            {"role": "user", "content": f"目标：{goal}\n最多 {max_tasks} 个子任务。"},
-        ])
-        data = parse_json_from_text(response.content)
-        if isinstance(data, dict) and data.get("clarification"):
-            raise ClarificationRequired(str(data["clarification"]))
-        tasks = validate_tasks(data, max_tasks=max_tasks)
-        if self.worker_specs:
-            for task in tasks:
-                role = task["role"].lower()
-                if not any(role in {"general", "any", str(spec.get("role", "general")).lower(),
-                                    *(str(c).lower() for c in spec.get("capabilities", []))}
-                           for spec in self.worker_specs):
-                    raise ValueError(f"任务 {task['id']} 请求了不可用角色: {task['role']}")
-        return tasks
+        # 有界重试：LLM 偶发输出无法解析（实测 88s 失败一次），明确告知上次输出无效后
+        # 重试一次；两次都失败则按原样抛错，不做静默修复。
+        last_error: ValueError | None = None
+        for attempt in range(2):
+            user = f"目标：{goal}\n最多 {max_tasks} 个子任务。"
+            if last_error is not None:
+                user += f"\n注意：上一次输出无效（{last_error}），请严格只输出合法 JSON 数组。"
+            response = self.llm.generate([
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ])
+            data = parse_json_from_text(response.content)
+            if isinstance(data, dict) and data.get("clarification"):
+                raise ClarificationRequired(str(data["clarification"]))
+            try:
+                tasks = validate_tasks(data, max_tasks=max_tasks)
+            except ValueError as exc:
+                last_error = exc
+                continue
+            if self.worker_specs:
+                for task in tasks:
+                    role = task["role"].lower()
+                    if not any(role in {"general", "any", str(spec.get("role", "general")).lower(),
+                                        *(str(c).lower() for c in spec.get("capabilities", []))}
+                               for spec in self.worker_specs):
+                        raise ValueError(f"任务 {task['id']} 请求了不可用角色: {task['role']}")
+            return tasks
+        if last_error is not None:
+            raise last_error
+        raise ValueError("任务计划生成失败：未获得有效计划")
 
 
 class ClarificationRequired(ValueError):

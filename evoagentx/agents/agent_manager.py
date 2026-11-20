@@ -15,6 +15,7 @@ from ..communication.conversation import ChatSession
 from ..core.base_config import BaseConfig
 from ..core.registry import Registry
 from ..hitl.hitl import HumanInTheLoop
+from ..tools.ask_user import AskUserTool
 from .agent import Agent
 from .task_planner import ClarificationRequired, TaskPlanner, validate_tasks
 
@@ -59,6 +60,23 @@ class AgentManager(BaseConfig):
                     or wanted in {c.lower() for c in agent.capabilities})
                 and required.issubset({c.lower() for c in agent.capabilities})]
 
+    def _resolve_eligible(self, task: dict[str, Any]) -> tuple[list[Agent], dict[str, Any] | None]:
+        """精确匹配失败时按角色回退，并返回回退说明（记录到任务结果，不静默降级）。"""
+        eligible = self._eligible(task)
+        if eligible:
+            return eligible, None
+        wanted = str(task.get("role", "general")).lower()
+        fallback = [agent for agent in self.agents
+                    if wanted in {"", "general", "any"} or wanted == agent.role.lower()]
+        if not fallback:
+            return [], None
+        missing = sorted({c.lower() for c in task.get("capabilities", [])}
+                         - {c.lower() for c in fallback[0].capabilities})
+        return fallback, {"required_capabilities": task.get("capabilities", []),
+                          "missing": missing,
+                          "note": f"无完全匹配 Worker，按角色 {task.get('role')} 回退执行"}
+
+
     def _match(self, task: dict[str, Any]) -> Agent:
         candidates = self._eligible(task)
         if not candidates:
@@ -79,6 +97,11 @@ class AgentManager(BaseConfig):
             agent.hitl = self.hitl
             agent.connect_bus(self.session.channel)
             bus.subscribe(f"dm:{agent.name}", agent.receive)
+            # worker→用户提问通道：会话建立时才确定 HITL/总线，此处注入工具实例。
+            for tool in agent.tools:
+                if isinstance(tool, AskUserTool):
+                    tool.hitl = self.hitl
+                    tool.bus = bus
         return self.session
 
     def delegate(self, from_agent: str, to_agent: str, task: str) -> str:
@@ -157,8 +180,15 @@ class AgentManager(BaseConfig):
         tasks = validate_tasks(plan)
         session.agent_message("planner", "任务计划：" + json.dumps(tasks, ensure_ascii=False))
         by_id = {task["id"]: task for task in tasks}
-        # Validate every worker requirement before launching any partial execution.
-        eligible = {task["id"]: self._eligible(task) for task in tasks}
+        # Validate every worker requirement before launching any partial execution;
+        # 能力无精确匹配时按角色回退并显式记录（capability_mismatch），不静默降级也不直接判死。
+        eligible: dict[str, list[Agent]] = {}
+        capability_mismatch: dict[str, dict[str, Any]] = {}
+        for task in tasks:
+            resolved, mismatch = self._resolve_eligible(task)
+            eligible[task["id"]] = resolved
+            if mismatch:
+                capability_mismatch[task["id"]] = mismatch
         graph = TopologicalSorter({task["id"]: task["depends_on"] for task in tasks})
         graph.prepare()
         pending: list[str] = []
@@ -177,6 +207,7 @@ class AgentManager(BaseConfig):
                 "verified": latest.get("verified") if status == "completed" else False,
                 "error": error or latest.get("error"), "attempts": history,
                 "evaluation": latest.get("evaluation"),
+                "capability_mismatch": capability_mismatch.get(task_id),
                 "dependency_inputs": {dep: results[dep]["output"] for dep in by_id[task_id]["depends_on"]}}
             graph.done(task_id)
             if latest:
@@ -189,6 +220,16 @@ class AgentManager(BaseConfig):
                                                      evaluation, agent=agent.name)
                     except Exception as exc:
                         # Reflection is auxiliary; retain the completed task and expose its error.
+                        results[task_id]["reflection_error"] = f"{type(exc).__name__}: {exc}"
+                elif (agent.use_long_term_memory and agent.memory_manager is not None
+                        and latest.get("runtime_success") is False
+                        and evaluation.get("success") is None):
+                    # 运行时崩溃（步数耗尽、工具循环失败）没有验收结论，单独沉淀低置信经验。
+                    try:
+                        agent.memory_manager.record_runtime_failure(
+                            by_id[task_id]["description"], agent.name,
+                            str(latest.get("error") or "runtime failure"))
+                    except Exception as exc:
                         results[task_id]["reflection_error"] = f"{type(exc).__name__}: {exc}"
 
         with ThreadPoolExecutor(max_workers=self.max_workers, thread_name_prefix="agent") as executor:

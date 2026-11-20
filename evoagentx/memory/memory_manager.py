@@ -65,3 +65,21 @@ class MemoryManager(BaseConfig):
                    if record.get("kind") == "reflection" and record.get("verified") is True]
         return [{key: record[key] for key in ("version", "task", "success", "lessons", "evaluation")}
                 for record in records[-limit:]]
+
+    def record_runtime_failure(self, task: str, agent: str, error: str) -> dict | None:
+        """沉淀运行时失败（步数耗尽、工具循环异常），供后续任务检索规避。
+
+        与 reflect 不同：这类失败没有验收器结论，记录 verified=False 且不进入
+        playbook()，只作为低置信经验被检索到。long_term 不可用时静默返回 None。
+        """
+        if self.long_term is None:
+            return None
+        record = {
+            "schema_version": 1, "kind": "runtime_failure", "version": 0,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "agent": agent, "task": task, "output": "", "success": False,
+            "verified": False, "error": error,
+            "lessons": [f"Runtime failure in a similar task, check this pitfall before executing: {error}"],
+        }
+        self.long_term.add(record)
+        return record

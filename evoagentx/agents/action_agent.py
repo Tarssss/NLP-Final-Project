@@ -22,7 +22,16 @@ class ActionAgent(Agent):
             return super().run(task)
         messages = self.build_messages(task)
         schemas = [tool.get_tool_schema() for tool in self.tools]
+        wrapup_injected = False
         for step in range(self.max_steps):
+            remaining = self.max_steps - step
+            if not wrapup_injected and remaining <= 3:
+                # 临近步数上限的收尾注入：实测撞上限的任务全部以失败占位串告终，
+                # 提前转入"写盘 + 总结"至少保住部分成果。
+                messages.append({"role": "system", "content":
+                    f"工具步数即将耗尽（剩 {remaining} 步）：立即停止探索与重试，"
+                    "把已完成的成果用 file_tool 写入你的工作目录，然后直接输出最终总结。"})
+                wrapup_injected = True
             response = self.llm.generate(messages, tools=schemas)
             if not response.tool_calls:
                 self.last_run_success = bool(response.content.strip())
