@@ -39,15 +39,21 @@ RUBRIC = """你是多智能体协作系统课程测试的评审员。下面给�
 只输出一个 JSON 对象，键为上述字段。"""
 
 
-def load_artifacts(scenario_dir: Path, per_file_cap: int = 6000, total_cap: int = 150000) -> str:
+def load_artifacts(scenario_dir: Path, task_key: str = "", per_file_cap: int = 6000,
+                   total_cap: int = 150000) -> str:
     parts, used = [], 0
     art_root = scenario_dir / "artifacts"
+    # 新布局 artifacts/<task_key>/（按任务增量归档，含 MANIFEST）；旧布局回退并扫描 runtime
+    legacy = not (task_key and (art_root / task_key).is_dir())
+    if task_key and (art_root / task_key).is_dir():
+        art_root = art_root / task_key
     if not art_root.exists():
         return "（无归档产物）"
     files = sorted(p for p in art_root.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
-    files += sorted(p for p in (scenario_dir / "runtime").rglob("*")
-                    if p.is_file() and p.suffix in {".html", ".md", ".json"} and "memory" not in p.parts
-                    and "__pycache__" not in p.parts)
+    if legacy:
+        files += sorted(p for p in (scenario_dir / "runtime").rglob("*")
+                        if p.is_file() and p.suffix in {".html", ".md", ".json"} and "memory" not in p.parts
+                        and "__pycache__" not in p.parts)
     for path in files:
         rel = path.relative_to(scenario_dir)
         try:
@@ -90,7 +96,7 @@ def build_task_brief(scenario_dir: Path, task_key: str) -> str:
             sender = msg.get("sender", "?")
             content = str(msg.get("content", ""))[:2500]
             lines.append(f"- {sender}: {content}")
-    lines.append("\n## 最终交付物（文件摘录）\n" + load_artifacts(scenario_dir))
+    lines.append("\n## 最终交付物（文件摘录）\n" + load_artifacts(scenario_dir, task_key))
     return "\n".join(lines)
 
 

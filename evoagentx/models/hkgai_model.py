@@ -8,6 +8,8 @@ import httpx
 
 from .base_model import BaseLLM, LLMResponse
 
+MAX_OUTPUT_CEILING = 65536
+
 
 class HKGAILM(BaseLLM):
     """HKGAI 后端（OpenAI 兼容 /chat/completions）。
@@ -46,23 +48,34 @@ class HKGAILM(BaseLLM):
                                    "temperature": self.temperature, "max_tokens": self.max_tokens}
         if tools:
             payload["tools"] = tools
-        for attempt in range(self.max_retries + 1):
-            try:
-                resp = httpx.post(
-                    f"{self.base_url}/chat/completions",
-                    headers={"Authorization": f"Bearer {self.api_key}"},
-                    json=payload, timeout=self.timeout,
-                )
-                if resp.status_code in {429, 500, 502, 503, 504} and attempt < self.max_retries:
+        # 推理模型的长上下文任务可能把输出预算全部耗于 reasoning，正文被截断为空
+        # （finish_reason=length，实测多次"Agent 未返回有效输出"均源于此）。
+        # 检测到 length 截断时加倍预算重试，有界上限 MAX_OUTPUT_CEILING。
+        budget = self.max_tokens
+        while True:
+            payload["max_tokens"] = budget
+            for attempt in range(self.max_retries + 1):
+                try:
+                    resp = httpx.post(
+                        f"{self.base_url}/chat/completions",
+                        headers={"Authorization": f"Bearer {self.api_key}"},
+                        json=payload, timeout=self.timeout,
+                    )
+                    if resp.status_code in {429, 500, 502, 503, 504} and attempt < self.max_retries:
+                        time.sleep(min(2 ** attempt, 8))
+                        continue
+                    resp.raise_for_status()
+                    break
+                except (httpx.TimeoutException, httpx.TransportError):
+                    if attempt == self.max_retries:
+                        raise
                     time.sleep(min(2 ** attempt, 8))
-                    continue
-                resp.raise_for_status()
-                break
-            except (httpx.TimeoutException, httpx.TransportError):
-                if attempt == self.max_retries:
-                    raise
-                time.sleep(min(2 ** attempt, 8))
-        data = resp.json()
+            data = resp.json()
+            finish_reason = (data.get("choices") or [{}])[0].get("finish_reason")
+            if finish_reason == "length" and budget < MAX_OUTPUT_CEILING:
+                budget = min(budget * 2, MAX_OUTPUT_CEILING)
+                continue
+            break
         message = data["choices"][0]["message"]
         return LLMResponse(
             content=message.get("content") or "",

@@ -168,6 +168,7 @@ def run_scenario(scenario_id: str, out_dir: Path, args) -> dict[str, Any]:
              "task_2": parse_task(sdir / "03_task_2.md")}
     out_dir.mkdir(parents=True, exist_ok=True)
     cfg = build_config(scenario_id, out_dir, args)
+    cfg._root = ROOT  # 显式锚定项目根，保证 skills_dir 等相对路径不依赖启动目录
     manager = cfg.build_manager()
     manager.bus = MessageBus(storage_path=out_dir / "messages.jsonl")
     manager.hitl = ScriptedHuman(log_path=str(out_dir / "qa_log.jsonl"))
@@ -182,6 +183,7 @@ def run_scenario(scenario_id: str, out_dir: Path, args) -> dict[str, Any]:
             continue
         log(f"{scenario_id} {task_key} 开始：{goal[:60]}...")
         started = time.perf_counter()
+        wall_started = time.time()
         try:
             result = manager.run_goal(goal, planner=planner)
         except Exception as exc:
@@ -201,17 +203,59 @@ def run_scenario(scenario_id: str, out_dir: Path, args) -> dict[str, Any]:
             "subtask_status": task_stats, "error": result.get("error"),
         }
         log(f"{scenario_id} {task_key} 结束：status={status}，耗时 {elapsed:.0f}s")
-    # 归档各 Agent 工作区产物
-    artifacts = out_dir / "artifacts"
-    for agent in manager.agents:
-        src = agent.workspace.root
-        if src.exists() and any(p.is_file() for p in src.rglob("*")):
-            shutil.copytree(src, artifacts / agent.name, dirs_exist_ok=True)
-    summary["artifacts"] = {p.parent.name: p.name for p in sorted(artifacts.rglob("*")) if p.is_file()} \
-        if artifacts.exists() else {}
+        # 按任务增量归档：只收本任务期间修改的文件，避免跨任务产物混淆（实测评审
+        # 把 T2 的仪表盘算进 T1 交付）；MANIFEST 仍记录全量工作区清单供追溯
+        archive_artifacts(manager, out_dir / "artifacts" / task_key, since_ts=wall_started - 1)
+        summary["tasks"][task_key]["artifact_files"] = archive_manifest(
+            manager, out_dir / "artifacts" / task_key, result)
     (out_dir / "scenario_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
+
+
+def archive_artifacts(manager, dest: Path, since_ts: float | None = None) -> None:
+    """归档各 Agent 工作区。since_ts 给定时只复制该时刻之后修改的文件（按任务增量），
+    避免同组延续工作时上一任务的产物混入本任务归档。"""
+    for agent in manager.agents:
+        src = agent.workspace.root
+        if not src.exists():
+            continue
+        for path in src.rglob("*"):
+            if not path.is_file() or "__pycache__" in path.parts:
+                continue
+            if since_ts is not None and path.stat().st_mtime < since_ts:
+                continue
+            target = dest / agent.name / path.relative_to(src)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target)
+
+
+def archive_manifest(manager, dest: Path, result: dict[str, Any]) -> dict[str, list[str]]:
+    """MANIFEST：本次任务各 Agent 工作区的实际文件清单 + 最终回复摘录 + 跨工作区导入链。"""
+    manifest: dict[str, Any] = {"final_outputs": {}, "imports": []}
+    for item in result.get("results") or []:
+        agent = item.get("agent")
+        if agent:
+            manifest["final_outputs"].setdefault(agent, []).append(
+                {"task": item["task"]["id"], "status": item["status"],
+                 "output_head": (item.get("output") or "")[:1500]})
+        for att in item.get("attempts") or []:
+            for event in att.get("tool_events") or []:
+                if event.get("tool") == "file_import":
+                    manifest["imports"].append({"by": att.get("agent"),
+                                                **(event.get("args") or {}),
+                                                "sha256": (event.get("result") or {}).get("sha256", "")})
+    files: dict[str, list[str]] = {}
+    for agent in manager.agents:
+        src = agent.workspace.root
+        if src.exists():
+            files[agent.name] = sorted(str(p.relative_to(src)) for p in src.rglob("*")
+                                       if p.is_file() and "__pycache__" not in p.parts)
+    manifest["files"] = files
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "MANIFEST.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    return files
 
 
 def main() -> int:
