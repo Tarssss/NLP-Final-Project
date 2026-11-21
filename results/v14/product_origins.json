@@ -1,0 +1,87 @@
+[
+  {
+    "origin": "results/v14-session/S2/scenario_2_newsroom/artifacts/task_1/editor/article.md",
+    "product": "deliverables/campus-news/article.md",
+    "sha256": "3df082b1c4f31c3dba07b604360f7b0b31f19c336291bb4e419713b229a907a1"
+  },
+  {
+    "origin": "results/v14-session/S2/scenario_2_newsroom/artifacts/task_1/editor/channels.md",
+    "product": "deliverables/campus-news/channels.md",
+    "sha256": "012a398f27e9972dbcfce71bcdeb016ac70ab68c2b435fa9846c61f392855fc9"
+  },
+  {
+    "origin": "results/v14-session/S3/scenario_3_securities_fund/artifacts/task_1/fund_manager/proposal.md",
+    "product": "deliverables/investment/fund_manager/proposal.md",
+    "sha256": "f903f5bcc78149dbf059f706f94e9ce16da1e43ed49ed883e87c49ab7f6dd133"
+  },
+  {
+    "origin": "results/v14-session/S3/scenario_3_securities_fund/artifacts/task_1/fund_manager/assumptions.md",
+    "product": "deliverables/investment/fund_manager/assumptions.md",
+    "sha256": "ef6ee1fbc565e1e4c791c0cf0431af432c44a88b1c3cd5423f35937287cf0cd4"
+  },
+  {
+    "origin": "results/v14-session/S3/scenario_3_securities_fund/artifacts/task_1/marketing/client_intro.md",
+    "product": "deliverables/investment/marketing/client_intro.md",
+    "sha256": "bd0272c18df2e8f72db64386dd1d26d1b4e57c17f762149fdb7413e3536ec451"
+  },
+  {
+    "origin": "results/v14-session/S3/scenario_3_securities_fund/artifacts/task_1/research/sources.md",
+    "product": "deliverables/investment/research/sources.md",
+    "sha256": "15f7f23301d5c871781a1718a5fef3db94a4f46c71a20a0e462d4ff170833142"
+  },
+  {
+    "origin": "results/v14-session/S3/scenario_3_securities_fund/artifacts/task_1/fund_manager/SIGNOFF.md",
+    "product": "deliverables/investment/fund_manager/SIGNOFF.md",
+    "sha256": "7946909a89e75c1b66d066db918c08281fd8f0d234ce29227d51fff2ea9e6a14"
+  },
+  {
+    "origin": "results/v14-session/S1/scenario_1_software_engineering/artifacts/task_2/dev/server.py",
+    "product": "deliverables/roomline/server.py",
+    "sha256": "7df30850153f9a78395a00305b0479b01c3838e214c737b843f0f0b6cf2bf2ad"
+  },
+  {
+    "origin": "results/v14-session/S1/scenario_1_software_engineering/artifacts/task_2/dev/index.html",
+    "product": "deliverables/roomline/index.html",
+    "sha256": "38eabfd74abe81faafb7d91c1e38459b6d53be899ae11c85fda4e0a10f183680"
+  },
+  {
+    "origin": "results/v14-session/S1/scenario_1_software_engineering/artifacts/task_2/dev/README.md",
+    "product": "deliverables/roomline/README.md",
+    "sha256": "ba33862c53b644cb99e15ff0cd833b179c434807fb0397089c4617403b0f0a45"
+  },
+  {
+    "origin": "results/v14-session/S1/scenario_1_software_engineering/artifacts/task_2/dev/DESIGN_CHANGE.md",
+    "product": "deliverables/roomline/DESIGN_CHANGE.md",
+    "sha256": "b841029ead39ee8464e90665fc9564f6a1afb165eee82a7569af358cfd0a5705"
+  },
+  {
+    "origin": "results/v14-session/S1/scenario_1_software_engineering/artifacts/task_2/dev/bookings.sqlite3",
+    "product": "deliverables/roomline/bookings.sqlite3",
+    "sha256": "14fda8fd643029a2687ba60ae03ed4ab7986b29777d88d163854d5ecb034a856"
+  },
+  {
+    "origin": "results/v14-session/S2/scenario_2_newsroom/artifacts/task_2/editor/detectors/article.md",
+    "product": "deliverables/ai-detectors/article.md",
+    "sha256": "d84a9651ba1f0c69e6166bc0c3831a0e9da6f7ac8680925421aee80485868ddc"
+  },
+  {
+    "origin": "results/v14-session/S2/scenario_2_newsroom/artifacts/task_2/reporter/detectors/evidence.md",
+    "product": "deliverables/ai-detectors/evidence.md",
+    "sha256": "7de43c60ea72ef9a26ddffc27dc826746fd648a8a415a1f328731ae8bda3fe79"
+  },
+  {
+    "origin": "results/v14-session/S3/scenario_3_securities_fund/artifacts/task_2/marketing/semiconductor_outlook.html",
+    "product": "deliverables/semiconductors/slides.html",
+    "sha256": "fd639bb23a5a811bf6bbb6455ad69e0a490c7cf51cd63d8fbfc702a19882b600"
+  },
+  {
+    "origin": "results/v14-session/S3/scenario_3_securities_fund/artifacts/task_2/research/industry_sources.md",
+    "product": "deliverables/semiconductors/sources.md",
+    "sha256": "787c584bf50efc4938e94ea41887023f21d7357d335d8e7f85d82be09ba397b9"
+  },
+  {
+    "origin": "results/v14-session/S3/scenario_3_securities_fund/artifacts/task_2/fund_manager/INDUSTRY_SIGNOFF.md",
+    "product": "deliverables/semiconductors/SIGNOFF.md",
+    "sha256": "616fa7ed210a66bb25e2fbc782060acd9ea0905c60cc4804265b02ae67549372"
+  }
+]

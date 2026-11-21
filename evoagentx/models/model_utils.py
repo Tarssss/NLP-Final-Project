@@ -10,6 +10,9 @@ def get_llm(config: dict[str, Any]) -> BaseLLM:
     llm_type = config.get("llm_type", "MockLLM")
     if llm_type == "MockLLM":
         return MockLLM()
+    if llm_type == "SessionMailbox":
+        from .session_mailbox import SessionMailbox
+        return SessionMailbox(config["directory"])
     if llm_type == "DeepSeekLLM":
         from .deepseek_model import DeepSeekLLM
 

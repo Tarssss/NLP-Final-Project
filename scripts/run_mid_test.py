@@ -1,4 +1,4 @@
-"""Mid_Test 驱动：在 HKGAI 上按课程测试协议运行 3 个多智能体场景。
+"""Mid_Test 驱动，支持课程 HKGAI 后端及本地会话辅助运行。
 
 协议（来自 Mid_Test/README.md）：
 - 每个场景 4 个角色 Agent，导师以"人类请求者"身份在群里发言；
@@ -12,11 +12,13 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import shutil
 import sys
 import time
+from threading import Lock
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +34,8 @@ from evoagentx.hitl.hitl import HumanInTheLoop  # noqa: E402
 from evoagentx.models.model_utils import get_llm  # noqa: E402
 from evoagentx.utils.env import load_dotenv  # noqa: E402
 
-MID_TEST_DIR = Path("/Users/Admin/Documents/nlp/project/Mid_Test")
+MID_TEST_DIR = ROOT / "Mid_Test"
+_human_lock = Lock()
 
 SCENARIO_DIRS = {
     "scenario_1_software_engineering": "scenario_1_software_engineering 2",
@@ -47,11 +50,11 @@ AGENT_TOOLS: dict[str, list[str]] = {
     "qa": ["file_tool", "python_interpreter"],
     "release": ["file_tool"],
     "chief_editor": ["file_tool"],
-    "reporter": ["file_tool", "search"],
-    "fact_checker": ["file_tool", "search"],
+    "reporter": ["file_tool", "search", "primary_source"],
+    "fact_checker": ["file_tool", "search", "primary_source"],
     "editor": ["file_tool"],
     "fund_manager": ["file_tool"],
-    "research": ["file_tool", "search", "python_interpreter"],
+    "research": ["file_tool", "search", "primary_source", "python_interpreter"],
     "risk": ["file_tool"],
     "marketing": ["file_tool"],
 }
@@ -84,19 +87,25 @@ class ScriptedHuman(HumanInTheLoop):
     script: list[str] = Field(default_factory=list)
     default_answer: str = DEFAULT_HUMAN_ANSWER
     log_path: str = ""
+    interactive: bool = False
 
     def ask(self, question: str, options: list[str] | None = None, risk_level: str = "medium") -> str:
-        if options and "批准" in options and "拒绝" in options:
-            answer = "拒绝"  # 文件删除/Git 推送等高风险操作无人值守默认拒绝
-        elif self.script:
-            answer = self.script.pop(0)
-        else:
-            answer = self.default_answer
-        if self.log_path:
-            entry = {"time": time.strftime("%H:%M:%S"), "risk_level": risk_level,
-                     "options": options or [], "question": str(question)[:500], "answer": answer}
-            Path(self.log_path).open("a", encoding="utf-8").write(json.dumps(entry, ensure_ascii=False) + "\n")
-        return answer
+        with _human_lock:
+            if self.interactive:
+                answer = super().ask(question, options, risk_level)
+            elif options and "批准" in options and "拒绝" in options:
+                answer = "拒绝"
+            elif self.script:
+                answer = self.script.pop(0)
+            else:
+                answer = self.default_answer
+            if self.log_path:
+                entry = {"time": time.strftime("%H:%M:%S"), "risk_level": risk_level,
+                         "mode": "human" if self.interactive else "scripted",
+                         "options": options or [], "question": str(question), "answer": answer}
+                with Path(self.log_path).open("a", encoding="utf-8") as log_file:
+                    log_file.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            return answer
 
 
 def parse_roles(md_path: Path) -> list[dict[str, str]]:
@@ -128,7 +137,7 @@ def parse_task(md_path: Path) -> str:
 
 def build_config(scenario_id: str, out_dir: Path, args) -> Config:
     agents = []
-    for role in parse_roles(MID_TEST_DIR / SCENARIO_DIRS[scenario_id] / "01_role_initialization.md"):
+    for role in parse_roles(getattr(args, "mid_test_dir", MID_TEST_DIR) / SCENARIO_DIRS[scenario_id] / "01_role_initialization.md"):
         agent_id = role["id"]
         tools = list(AGENT_TOOLS[agent_id])
         capabilities = list(AGENT_CAPABILITIES[agent_id])
@@ -141,17 +150,22 @@ def build_config(scenario_id: str, out_dir: Path, args) -> Config:
             "description": role["title"],
             "capabilities": capabilities,
             "tools": tools,
+            "search_config": {"backend": getattr(args, "search_backend", "wikipedia")},
             "system_prompt": role["prompt"] + (
                 "\n你们是多智能体团队的一员，通过群内消息协作。"
                 "如需产出文件，用 file_tool 写入你自己的工作目录，并在最终回复里给出文件名。"),
             "max_steps": AGENT_MAX_STEPS[agent_id],
         })
+    llm_config = {"llm_type": "HKGAILM", "timeout": args.timeout, "max_retries": 2,
+                  "temperature": args.temperature, "max_tokens": args.max_tokens}
+    if getattr(args, "session_mailbox", False):
+        llm_config = {"llm_type": "SessionMailbox", "directory": str(out_dir / "mailbox")}
     return Config(
-        llm_config={"llm_type": "HKGAILM", "timeout": args.timeout, "max_retries": 2,
-                    "temperature": args.temperature, "max_tokens": args.max_tokens},
+        llm_config=llm_config,
         runtime_dir=str(out_dir / "runtime"),
         memory_enabled=not args.no_memory,
         max_workers=args.max_workers,
+        max_tasks=getattr(args, "max_tasks", 14),
         max_retries=1,
         python_mode="local",
         agents=agents,
@@ -163,7 +177,7 @@ def log(msg: str) -> None:
 
 
 def run_scenario(scenario_id: str, out_dir: Path, args) -> dict[str, Any]:
-    sdir = MID_TEST_DIR / SCENARIO_DIRS[scenario_id]
+    sdir = getattr(args, "mid_test_dir", MID_TEST_DIR) / SCENARIO_DIRS[scenario_id]
     tasks = {"task_1": parse_task(sdir / "02_task_1.md"),
              "task_2": parse_task(sdir / "03_task_2.md")}
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -171,9 +185,9 @@ def run_scenario(scenario_id: str, out_dir: Path, args) -> dict[str, Any]:
     cfg._root = ROOT  # 显式锚定项目根，保证 skills_dir 等相对路径不依赖启动目录
     manager = cfg.build_manager()
     manager.bus = MessageBus(storage_path=out_dir / "messages.jsonl")
-    manager.hitl = ScriptedHuman(log_path=str(out_dir / "qa_log.jsonl"))
+    manager.hitl = ScriptedHuman(log_path=str(out_dir / "qa_log.jsonl"), interactive=args.interactive)
     planner = TaskPlanner(
-        name="planner", llm=get_llm(cfg.llm_config),
+        name="planner", llm=get_llm(cfg.llm_config), max_tasks=cfg.max_tasks,
         worker_specs=[{"name": a.name, "role": a.role, "capabilities": a.capabilities}
                       for a in manager.agents])
     summary: dict[str, Any] = {"scenario": scenario_id, "agents": [a.name for a in manager.agents],
@@ -183,12 +197,15 @@ def run_scenario(scenario_id: str, out_dir: Path, args) -> dict[str, Any]:
             continue
         log(f"{scenario_id} {task_key} 开始：{goal[:60]}...")
         started = time.perf_counter()
-        wall_started = time.time()
+        before = workspace_digests(manager)
+        prior_messages = len(manager.session.transcript()) if manager.session else 0
         try:
-            result = manager.run_goal(goal, planner=planner)
+            result = manager.run_goal(goal, planner=planner,
+                                      continue_session=task_key == "task_2" and bool(summary["tasks"]))
         except Exception as exc:
             result = {"goal": goal, "status": "driver_error", "execution_success": False,
                       "error": f"{type(exc).__name__}: {exc}"}
+        result["task_transcript_start"] = prior_messages
         elapsed = time.perf_counter() - started
         (out_dir / f"{task_key}_result.json").write_text(
             json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -199,13 +216,14 @@ def run_scenario(scenario_id: str, out_dir: Path, args) -> dict[str, Any]:
                       for item in (result.get("results") or [])}
         summary["tasks"][task_key] = {
             "goal": goal, "status": status, "execution_success": result.get("execution_success"),
+            "verified_success": result.get("success"), "session_id": manager.session.session_id if manager.session else None,
             "elapsed_seconds": round(elapsed, 1), "num_subtasks": len(subtasks),
             "subtask_status": task_stats, "error": result.get("error"),
         }
         log(f"{scenario_id} {task_key} 结束：status={status}，耗时 {elapsed:.0f}s")
         # 按任务增量归档：只收本任务期间修改的文件，避免跨任务产物混淆（实测评审
         # 把 T2 的仪表盘算进 T1 交付）；MANIFEST 仍记录全量工作区清单供追溯
-        archive_artifacts(manager, out_dir / "artifacts" / task_key, since_ts=wall_started - 1)
+        archive_artifacts(manager, out_dir / "artifacts" / task_key, before)
         summary["tasks"][task_key]["artifact_files"] = archive_manifest(
             manager, out_dir / "artifacts" / task_key, result)
     (out_dir / "scenario_summary.json").write_text(
@@ -213,19 +231,26 @@ def run_scenario(scenario_id: str, out_dir: Path, args) -> dict[str, Any]:
     return summary
 
 
-def archive_artifacts(manager, dest: Path, since_ts: float | None = None) -> None:
-    """归档各 Agent 工作区。since_ts 给定时只复制该时刻之后修改的文件（按任务增量），
-    避免同组延续工作时上一任务的产物混入本任务归档。"""
+def workspace_files(manager):
     for agent in manager.agents:
-        src = agent.workspace.root
-        if not src.exists():
-            continue
+        src = agent.workspace.root.resolve()
         for path in src.rglob("*"):
-            if not path.is_file() or "__pycache__" in path.parts:
-                continue
-            if since_ts is not None and path.stat().st_mtime < since_ts:
-                continue
-            target = dest / agent.name / path.relative_to(src)
+            if path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(src):
+                relative = path.relative_to(src)
+                if "__pycache__" not in relative.parts:
+                    yield agent.name, relative.as_posix(), path
+
+
+def workspace_digests(manager):
+    return {(agent, name): hashlib.sha256(path.read_bytes()).hexdigest()
+            for agent, name, path in workspace_files(manager)}
+
+
+def archive_artifacts(manager, dest: Path, before: dict) -> None:
+    """Store new and changed files, even if two tasks ran in the same second."""
+    for agent, name, path in workspace_files(manager):
+        if before.get((agent, name)) != hashlib.sha256(path.read_bytes()).hexdigest():
+            target = dest / agent / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, target)
 
@@ -242,14 +267,17 @@ def archive_manifest(manager, dest: Path, result: dict[str, Any]) -> dict[str, l
         for att in item.get("attempts") or []:
             for event in att.get("tool_events") or []:
                 if event.get("tool") == "file_import":
+                    observation = event.get("result") or {}
+                    payload = observation.get("result") or {}
                     manifest["imports"].append({"by": att.get("agent"),
                                                 **(event.get("args") or {}),
-                                                "sha256": (event.get("result") or {}).get("sha256", "")})
+                                                "success": observation.get("success", False),
+                                                "sha256": payload.get("sha256") if isinstance(payload,dict) else None})
     files: dict[str, list[str]] = {}
     for agent in manager.agents:
         src = agent.workspace.root
         if src.exists():
-            files[agent.name] = sorted(str(p.relative_to(src)) for p in src.rglob("*")
+            files[agent.name] = sorted(p.relative_to(src).as_posix() for p in src.rglob("*")
                                        if p.is_file() and "__pycache__" not in p.parts)
     manifest["files"] = files
     dest.mkdir(parents=True, exist_ok=True)
@@ -259,13 +287,19 @@ def archive_manifest(manager, dest: Path, result: dict[str, Any]) -> dict[str, l
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run Mid_Test scenarios on HKGAI")
-    parser.add_argument("--output", type=Path, default=None, help="结果根目录")
+    parser = argparse.ArgumentParser(description="Run Mid_Test scenarios with HKGAI or a local session mailbox")
+    parser.add_argument("--output", type=Path, default=None, help="新结果目录")
+    parser.add_argument("--mid-test-dir", type=Path, default=MID_TEST_DIR)
+    parser.add_argument("--interactive", action="store_true", help="由真实请求者在终端回答问题")
+    parser.add_argument("--session-mailbox", action="store_true", help="补充实验：本地会话接收请求、回写角色回复，不调用模型 API")
+    parser.add_argument("--max-tasks", type=int, default=14)
+    parser.add_argument("--check-inputs", action="store_true", help="离线检查所有指定角色与任务原文并退出")
     parser.add_argument("--scenarios", nargs="*", default=list(SCENARIO_DIRS),
                         help="要运行的场景 id")
     parser.add_argument("--tasks", nargs="*", default=["task_1", "task_2"],
                         choices=["task_1", "task_2"], help="每个场景运行哪些任务")
     parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument("--search-backend", choices=["wikipedia","brave"], default="wikipedia")
     parser.add_argument("--max-tokens", type=int, default=12288)
     parser.add_argument("--timeout", type=float, default=600.0)
     parser.add_argument("--max-workers", type=int, default=3)
@@ -274,13 +308,27 @@ def main() -> int:
                         help="禁用 search 工具（后端限流时使用，Agent 改用内部知识）")
     args = parser.parse_args()
 
-    load_dotenv(ROOT / ".env")
+    for scenario_id in args.scenarios:
+        if scenario_id not in SCENARIO_DIRS:
+            parser.error(f"未知场景 {scenario_id}")
+        source = args.mid_test_dir / SCENARIO_DIRS[scenario_id]
+        roles = parse_roles(source / "01_role_initialization.md")
+        if args.check_inputs:
+            for task_key, file in (("task_1","02_task_1.md"), ("task_2","03_task_2.md")):
+                if task_key in args.tasks:
+                    print(f"{scenario_id}/{task_key} ({', '.join(role['id'] for role in roles)}) {parse_task(source / file)}")
+    if args.check_inputs:
+        return 0
+    if not args.session_mailbox:
+        load_dotenv(ROOT / ".env")
     output = args.output or (ROOT / "results" / f"mid_test-{time.strftime('%Y%m%d-%H%M%S')}")
-    output.mkdir(parents=True, exist_ok=True)
+    output = output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
     log(f"输出目录：{output}")
     overall: dict[str, Any] = {"started_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                               "model": __import__("os").environ.get("HKGAI_MODEL"),
-                               "scenarios": {}}
+                               "model": "Codex-session-mediated" if args.session_mailbox else __import__("os").environ.get("HKGAI_MODEL"),
+                               "human_mode": "interactive" if args.interactive else "scripted",
+                               "max_tasks": args.max_tasks, "scenarios": {}}
     for scenario_id in args.scenarios:
         if scenario_id not in SCENARIO_DIRS:
             raise SystemExit(f"未知场景：{scenario_id}")
@@ -292,7 +340,8 @@ def main() -> int:
     (output / "overall_summary.json").write_text(
         json.dumps(overall, ensure_ascii=False, indent=2), encoding="utf-8")
     log(f"全部完成，总览：{output / 'overall_summary.json'}")
-    return 0
+    return 0 if all(t.get("execution_success") for s in overall["scenarios"].values()
+                    for t in s["tasks"].values()) else 1
 
 
 if __name__ == "__main__":

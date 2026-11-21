@@ -63,8 +63,12 @@ class TaskPlanner(Agent):
     role: str = "manager"
     capabilities: list[str] = Field(default_factory=lambda: ["planning", "decomposition"])
     worker_specs: list[dict[str, Any]] = Field(default_factory=list)
+    max_tasks: int = Field(default=14, ge=1, le=100)
 
-    def plan(self, goal: str, max_tasks: int = 10) -> list[dict[str, Any]]:
+    def plan(self, goal: str, max_tasks: int | None = None) -> list[dict[str, Any]]:
+        max_tasks = self.max_tasks if max_tasks is None else max_tasks
+        if isinstance(max_tasks, bool) or not isinstance(max_tasks, int) or not 1 <= max_tasks <= 100:
+            raise ValueError("max_tasks 必须为 1 到 100 的整数")
         if self.llm is None:
             raise ValueError("TaskPlanner 未配置 LLM")
         system = (
@@ -84,14 +88,28 @@ class TaskPlanner(Agent):
             "未安排复验之前不得安排『最终交付/签发/打包发布』类任务；"
             "（3）修复任务的 description 必须引用缺陷编号或原审核条目，复验任务必须逐条对照。"
             "（4）最终验收评审不得与签发合并，也不得是最后一个子任务：其后必须跟随"
-            "『终审缺陷修复』（依赖验收评审）与『复验并签发』（依赖修复）两个子任务；"
+            "『终审缺陷修复』（依赖验收评审）、『独立复验』（依赖修复）与『条件签发』（依赖复验）；"
             "验收评审的 description 要求逐条编号输出必改项（含文档与实现一致性问题，无则写 0 条）；"
             "修复任务必须分派给**缺陷文件的所有者角色**（文件在谁的工作区就由谁修），"
             "逐条对照编号并同步修订全部相关文档，禁止以『不在写入范围』为由拒修——"
-            "文件不在你工作区时用 shared_read 核对、由 planner 改派所有者；"
-            "签发任务以复验通过为前提。"
+            "文件不在你工作区时用 shared_read 核对；有 canonical_revision 时提出修订，再显式安排"
+            "原文件所有者 apply，只有应用到正本之后才能安排独立复验；没有该工具则把修复派回所有者。"
+            "复验与导入必须传入刚审核过的完整 expected_sha256，失配按工具给出的重读调用取当前正本并重审。"
+            "条件签发必须如实区分 approved、conditional、rejected；残留必改项不得报告完全通过或已发布。"
             "（5）涉及 UI/网页交付的任务，description 中要求用 browser_check 做真实渲染验证并产出截图存证。"
         )
+        if max_tasks >= 4:
+            system += (
+                f"\n本次硬预算为 {max_tasks} 个子任务。复杂交付至少为终轮验收评审、所有者修复、"
+                "独立复验、条件签发预留 4 个节点，并使其依次依赖。优先合并早期研究或文档任务，"
+                "不能把预算全花在初稿与重复审阅后再省略终轮修复；多所有者修复需要额外节点时从前期预算中预留。"
+                "简单单步问题无需人为填满预算。"
+            )
+        else:
+            system += (
+                f"\n本次硬预算仅 {max_tasks} 个子任务，不能容纳完整四阶段终审链。"
+                "若目标必须经过该链才能完成，请请求增加预算或缩小范围；不得虚构已复验和已签发。"
+            )
         if self.worker_specs:
             system += (
                 "\n实际可用 Worker 如下。只能使用其中已有的 role/capabilities；"

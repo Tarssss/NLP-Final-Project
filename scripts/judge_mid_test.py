@@ -56,6 +56,8 @@ def load_artifacts(scenario_dir: Path, task_key: str = "", per_file_cap: int = 6
                         and "__pycache__" not in p.parts)
     for path in files:
         rel = path.relative_to(scenario_dir)
+        if path.suffix.lower() not in {".txt",".md",".json",".jsonl",".csv",".html",".css",".js",".py",".yaml",".yml"}:
+            continue
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
@@ -89,7 +91,7 @@ def build_task_brief(scenario_dir: Path, task_key: str) -> str:
             if err:
                 lines.append(f"错误：{err}")
             lines.append(f"输出：\n{output}")
-    transcript = result.get("transcript") or []
+    transcript = (result.get("transcript") or [])[result.get("task_transcript_start", 0):]
     if transcript:
         lines.append("\n## 群聊记录")
         for msg in transcript:
@@ -140,8 +142,10 @@ def main() -> int:
                 md.append("\n| 子任务 | 状态 | Agent | 错误 |\n|---|---|---|---|")
                 for sid, st in info["subtask_status"].items():
                     md.append(f"| {sid} | {st['status']} | {st.get('agent') or '-'} | {(st.get('error') or '')[:60]} |")
-            if info.get("artifacts"):
-                md.append(f"\n交付产物：{', '.join(sorted(set(info['artifacts'].values())))}")
+            files = info.get("artifact_files") or {}
+            if files:
+                md.append("\n工作区文件：" + "、".join(
+                    f"{owner}/{name}" for owner, names in files.items() for name in names))
             if args.judge and llm is not None:
                 print(f"评审 {scenario_id}/{task_key} ...", flush=True)
                 verdict = judge_task(llm, sdir, task_key)

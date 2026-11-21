@@ -1,0 +1,9 @@
+{
+  "source_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10382961/fullTextXML",
+  "retrieved_at": "2026-11-19T02:34:05.277477+00:00",
+  "http_status": 200,
+  "content_type": "application/xml",
+  "final_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10382961/fullTextXML",
+  "bytes": 36463,
+  "sha256": "0f4d1cf28aa78a7567d73885ae17b0df07f02d8870382827ac0be0e7e8c322f3"
+}

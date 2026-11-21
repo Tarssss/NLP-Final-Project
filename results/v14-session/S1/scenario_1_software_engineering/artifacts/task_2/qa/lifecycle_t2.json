@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "connections_opened": 6,
+  "connections_explicitly_closed": 6,
+  "checked_paths": [
+    "initialise",
+    "GET",
+    "POST-create",
+    "POST-conflict",
+    "POST-cancel"
+  ],
+  "database_rename_after_requests": true,
+  "implementation": "verified imported canonical server.py; instrumented connection close only, unchanged request logic"
+}

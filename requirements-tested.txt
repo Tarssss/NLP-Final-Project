@@ -1,11 +1,12 @@
-# Observed package versions; not a full dependency lock.
-pydantic==2.14.1
+# Observed direct and selected numerical dependencies, 2026-11-19.
+pydantic==2.14.3
 PyYAML==6.0.3
 httpx==0.28.1
 scikit-learn==1.9.1
 numpy==2.4.6
 scipy==1.17.1
-pytest==9.1.1
-reportlab==5.0.1
-pypdf==6.21.1
-markdown-it-py==4.2.0
+pytest==9.2.0
+reportlab==5.1.0
+pypdf==6.21.4
+markdown-it-py==4.3.0
+playwright==1.65.2

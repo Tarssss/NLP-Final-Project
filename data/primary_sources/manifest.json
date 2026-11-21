@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "curation_date": "2026-11-19",
+  "notice": "Operator-curated public sources. Availability and SHA-256 are not claim verification. Bundled archives are historical originals, not current product benchmarks or synthetic experiments.",
+  "sources": [
+    {
+      "id": "liang-2023-detector-bias",
+      "title": "GPT detectors are biased against non-native English writers",
+      "authors": [
+        "Weixin Liang",
+        "Mert Yuksekgonul",
+        "Yining Mao",
+        "Eric Wu",
+        "James Zou"
+      ],
+      "publisher": "Patterns; original article deposited in Europe PMC",
+      "source_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10382961/fullTextXML",
+      "canonical_url": "https://doi.org/10.1016/j.patter.2023.100779",
+      "published_at": "2023-07-10",
+      "source_kind": "primary_research",
+      "license": "CC BY-NC-ND 4.0; unchanged source XML, non-commercial educational archive; https://creativecommons.org/licenses/by-nc-nd/4.0/",
+      "topic": "AI-writing detectors non-native bias university assignments 人工智能 检测器 误报 非母语 S2-T2",
+      "coverage": "Original published study, sample description, detector errors, figure captions and references; NOT a freshly executed detector experiment.",
+      "limitations": "2023 tools and samples. Results are not a performance estimate for every current detector, language, discipline or university assignment. Preserve the difference between any-detector and all-detector error rates.",
+      "expected_text": [
+        "GPT detectors are biased against non-native English writers",
+        "61.3%",
+        "97.8%"
+      ],
+      "archive": {
+        "file": "liang_2023.xml",
+        "sha256": "0f4d1cf28aa78a7567d73885ae17b0df07f02d8870382827ac0be0e7e8c322f3",
+        "retrieved_at": "2026-11-19T02:34:05.277477+00:00",
+        "final_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10382961/fullTextXML",
+        "content_type": "application/xml",
+        "transformation": "None to archived XML bytes; runtime strips markup to expose original text. Figures are referenced, not reconstructed."
+      }
+    },
+    {
+      "id": "weber-wulff-2023-detectors",
+      "title": "Testing of detection tools for AI-generated text",
+      "authors": [
+        "Debora Weber-Wulff",
+        "Alla Anohina-Naumeca",
+        "Sonja Bjelobaba",
+        "Tomas Foltynek",
+        "Jean Guerrero-Dib",
+        "Olumide Popoola",
+        "Petr Sigut",
+        "Lorna Waddington"
+      ],
+      "publisher": "International Journal for Educational Integrity; version of record deposited in White Rose Research Online",
+      "source_url": "https://link.springer.com/article/10.1007/s40979-023-00146-z",
+      "canonical_url": "https://doi.org/10.1007/s40979-023-00146-z",
+      "published_at": "2023-12-25",
+      "source_kind": "primary_research_author_repository",
+      "license": "CC BY 4.0; author attribution and full license retained in the original PDF; https://creativecommons.org/licenses/by/4.0/",
+      "topic": "AI-writing detectors reliability university assignments 检测器 可靠性 误报 漏报 S2-T2",
+      "coverage": "Complete 39-page published study, methods, tool list, tables, limitations, references and appendix. Extracted text retains PDF page markers.",
+      "limitations": "Historical 2023 tests, not a 2026 benchmark. PDF table text can lose visual column layout; inspect original PDF before interpreting ambiguous cells. Publisher live endpoint may return a client challenge; the repository snapshot remains explicitly offline.",
+      "expected_text": [
+        "International Journal for Educational Integrity",
+        "The following 14 detection tools were tested"
+      ],
+      "archive": {
+        "file": "weber_wulff_2023.pdf.gz",
+        "compression": "gzip",
+        "storage_sha256": "88247b3312e94b246a08c18009002cf2754efb4968cf61401de3f46f5300a98a",
+        "sha256": "d709bd8c286a53b007f12fdd57e4d1304fd88577b285da738819d27c1c0fd787",
+        "retrieved_at": "2026-11-19T02:32:04.821928+00:00",
+        "final_url": "https://eprints.whiterose.ac.uk/id/eprint/207396/1/s40979-023-00146-z.pdf",
+        "content_type": "application/pdf",
+        "text_file": "weber_wulff_2023.txt",
+        "text_sha256": "63e0c220c6889aeeb63684930354d4aa7ec2524ec2ad9bc40c6898d16fac3e7a",
+        "transformation": "Lossless gzip of unmodified PDF; pypdf page.extract_text() plus page markers for UTF-8 text. No model-written paragraphs."
+      }
+    },
+    {
+      "id": "hkust-unitree-2026-mou",
+      "title": "HKUST and Unitree Sign MoU to Advance Embodied AI and Robotics Collaboration",
+      "authors": [
+        "The Hong Kong University of Science and Technology"
+      ],
+      "publisher": "HKUST official newsroom",
+      "source_url": "https://hkust.edu.hk/news/hkust-and-unitree-sign-mou-advance-embodied-ai-and-robotics-collaboration",
+      "published_at": "2026-11-09",
+      "source_kind": "institutional_announcement",
+      "license": "Publisher copyright; no full article bundled in this repository. Public URL for direct retrieval and limited citation.",
+      "topic": "HKUST Unitree AI campus robotics university 科大 宇树 校园 S2-T1",
+      "coverage": "Official institution's account of the MoU; live retrieval required before using body claims.",
+      "limitations": "Institutional self-report, not independent corroboration. Publication date differs from the reported signing date. Do not infer an unstated signing year, location, internship availability or direct quote wording.",
+      "expected_text": [
+        "HKUST and Unitree",
+        "October 14",
+        "Memorandum of Understanding"
+      ]
+    },
+    {
+      "id": "nvidia-fy2025-10k",
+      "title": "NVIDIA Corporation Form 10-K for the fiscal year ended January 26, 2025",
+      "authors": [
+        "NVIDIA Corporation"
+      ],
+      "publisher": "US Securities and Exchange Commission, EDGAR",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm",
+      "published_at": "2025-02-26",
+      "source_kind": "issuer_regulatory_filing",
+      "license": "Public issuer filing; live retrieval only, no bundled full-text copy.",
+      "topic": "NVIDIA NVDA semiconductor financial revenue annual report investment 财报 半导体 收入 历史 S3",
+      "coverage": "Issuer's historical financial disclosure; not current stock prices, tax advice or a semiconductor market forecast.",
+      "limitations": "Read each table's fiscal period, currency, units and share-split adjustments. SEC may refuse automated requests; report failure and never fabricate data or bypass access controls.",
+      "expected_text": [
+        "NVIDIA CORPORATION",
+        "January 26, 2025",
+        "130,497"
+      ]
+    }
+  ]
+}

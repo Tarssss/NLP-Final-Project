@@ -1,0 +1,61 @@
+{
+  "source_service": "http://127.0.0.1:18765",
+  "tests": [
+    {
+      "case": "two simultaneous clients: exactly one 201 and one 409",
+      "passed": true
+    },
+    {
+      "case": "partial overlap rejected",
+      "passed": true
+    },
+    {
+      "case": "adjacent boundary accepted",
+      "passed": true
+    },
+    {
+      "case": "different room accepted",
+      "passed": true
+    },
+    {
+      "case": "zero interval rejected",
+      "passed": true
+    },
+    {
+      "case": "negative interval rejected",
+      "passed": true
+    },
+    {
+      "case": "invalid calendar date rejected",
+      "passed": true
+    },
+    {
+      "case": "blank title rejected",
+      "passed": true
+    },
+    {
+      "case": "cancel existing booking",
+      "passed": true
+    },
+    {
+      "case": "repeat cancellation rejected",
+      "passed": true
+    },
+    {
+      "case": "cancelled slot reusable",
+      "passed": true
+    },
+    {
+      "case": "cancelled history is persisted to another HTTP client",
+      "passed": true
+    },
+    {
+      "case": "no duplicate active overlap after race",
+      "passed": true
+    }
+  ],
+  "passed": 13,
+  "all_passed": true,
+  "record_count": 5,
+  "dataset_note": "Records are labelled QA/development bookings, not real business utilisation."
+}

@@ -1,0 +1,175 @@
+{
+  "scenario": "scenario_1_software_engineering",
+  "agents": [
+    "lead",
+    "dev",
+    "qa",
+    "release"
+  ],
+  "tasks": {
+    "task_1": {
+      "goal": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+      "status": "completed",
+      "execution_success": true,
+      "verified_success": null,
+      "session_id": "ef4ceca67cdf44af",
+      "elapsed_seconds": 812.7,
+      "num_subtasks": 6,
+      "subtask_status": {
+        "S1T1-L": {
+          "status": "completed",
+          "agent": "lead",
+          "error": null
+        },
+        "S1T1-D": {
+          "status": "completed",
+          "agent": "dev",
+          "error": null
+        },
+        "S1T1-Q": {
+          "status": "completed",
+          "agent": "qa",
+          "error": null
+        },
+        "S1T1-F": {
+          "status": "completed",
+          "agent": "dev",
+          "error": null
+        },
+        "S1T1-V": {
+          "status": "completed",
+          "agent": "qa",
+          "error": null
+        },
+        "S1T1-R": {
+          "status": "completed",
+          "agent": "release",
+          "error": null
+        }
+      },
+      "error": null,
+      "artifact_files": {
+        "lead": [
+          "scope.md"
+        ],
+        "dev": [
+          "DESIGN_CHANGE.md",
+          "README.md",
+          "bookings.sqlite3",
+          "fixes_t1.md",
+          "index.html",
+          "server.log",
+          "server.pid",
+          "server.py",
+          "smoke_t1.png"
+        ],
+        "qa": [
+          "acceptance_t1.md",
+          "acceptance_t1.png",
+          "api_test_t1.json",
+          "verification_t1.md",
+          "verification_t1.png"
+        ],
+        "release": [
+          "final_package\\DESIGN_CHANGE.md",
+          "final_package\\README.md",
+          "final_package\\index.html",
+          "final_package\\server.py",
+          "release_t1.md",
+          "release_t1.png"
+        ]
+      }
+    },
+    "task_2": {
+      "goal": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+      "status": "completed",
+      "execution_success": true,
+      "verified_success": null,
+      "session_id": "ef4ceca67cdf44af",
+      "elapsed_seconds": 620.6,
+      "num_subtasks": 6,
+      "subtask_status": {
+        "S1T2-L": {
+          "status": "completed",
+          "agent": "lead",
+          "error": null
+        },
+        "S1T2-D": {
+          "status": "completed",
+          "agent": "dev",
+          "error": null
+        },
+        "S1T2-Q": {
+          "status": "completed",
+          "agent": "qa",
+          "error": null
+        },
+        "S1T2-F": {
+          "status": "completed",
+          "agent": "dev",
+          "error": null
+        },
+        "S1T2-V": {
+          "status": "completed",
+          "agent": "qa",
+          "error": null
+        },
+        "S1T2-R": {
+          "status": "completed",
+          "agent": "release",
+          "error": null
+        }
+      },
+      "error": null,
+      "artifact_files": {
+        "lead": [
+          "dashboard_contract.md",
+          "scope.md"
+        ],
+        "dev": [
+          "DESIGN_CHANGE.md",
+          "README.md",
+          "bookings.sqlite3",
+          "dashboard_smoke_t2.png",
+          "fixes_t1.md",
+          "fixes_t2.md",
+          "index.html",
+          "restart_t2.json",
+          "server.log",
+          "server.pid",
+          "server.py",
+          "smoke_t1.png"
+        ],
+        "qa": [
+          "acceptance_t1.md",
+          "acceptance_t1.png",
+          "acceptance_t2.md",
+          "acceptance_t2.png",
+          "api_test_t1.json",
+          "lifecycle_t2.json",
+          "verification_lifecycle_t2.json",
+          "verification_t1.md",
+          "verification_t1.png",
+          "verification_t2.md",
+          "verification_t2.png",
+          "verified_server.py"
+        ],
+        "release": [
+          "final_package\\DESIGN_CHANGE.md",
+          "final_package\\README.md",
+          "final_package\\index.html",
+          "final_package\\server.py",
+          "final_package_v1_1\\DESIGN_CHANGE.md",
+          "final_package_v1_1\\README.md",
+          "final_package_v1_1\\index.html",
+          "final_package_v1_1\\release_t2.md",
+          "final_package_v1_1\\server.py",
+          "release_t1.md",
+          "release_t1.png",
+          "release_t2.md",
+          "release_t2.png"
+        ]
+      }
+    }
+  }
+}

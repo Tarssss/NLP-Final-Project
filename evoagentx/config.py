@@ -18,11 +18,13 @@ from .models.model_utils import get_llm
 from .skills.library import SkillLibrary
 from .tools.ask_user import AskUserTool
 from .tools.browser_check import BrowserCheckTool
-from .tools.file_import import FileImportTool
-from .tools.file_tool import FileTool
+from .tools.canonical_revision import (
+    CanonicalRevisionTool, RevisionAwareFileImportTool, RevisionAwareFileTool,
+)
 from .tools.git_tool import GitTool
 from .tools.interpreter_python import PythonInterpreter
 from .tools.search_base import SearchTool
+from .tools.primary_source import PrimarySourceTool
 from .tools.shared_read import SharedReadTool
 from .utils.env import load_dotenv
 from .utils.workspace import AgentWorkspace
@@ -37,6 +39,7 @@ class Config(BaseConfig):
     skills_enabled: bool = True
     skills_dir: str = "configs/skills"
     max_workers: int = Field(default=3, ge=1, le=32)
+    max_tasks: int = Field(default=14, ge=1, le=100)
     max_retries: int = Field(default=1, ge=0, le=5)
     python_mode: str = "local"
     _root: Path = PrivateAttr(default_factory=Path.cwd)
@@ -57,6 +60,9 @@ class Config(BaseConfig):
     def build_agents(self) -> list[Agent]:
         out, seen = [], set()
         runtime = self.runtime_path()
+        revision_store = runtime / "canonical_revisions"
+        revision_members = [s.get("name", f"agent-{i}") for i, s in enumerate(self.agents)
+                            if s.get("role", "general") != "manager"]
         # 技能目录缺失或 skills_enabled=False 时保持原有行为（无 SOP 注入）。
         skill_library = None
         if self.skills_enabled:
@@ -73,13 +79,20 @@ class Config(BaseConfig):
             workspace = AgentWorkspace(root=runtime / "workspaces" / name)
             workspace.ensure()
             constructors = {
-                "file_tool": lambda: FileTool(workspace=workspace.root),
+                "file_tool": lambda: RevisionAwareFileTool(
+                    workspace=workspace.root, revision_store=revision_store),
                 "python_interpreter": lambda: PythonInterpreter(workspace=workspace.root, execution_mode=self.python_mode),
                 "search": lambda: SearchTool(**spec.get("search_config", {})),
+                "primary_source": lambda: PrimarySourceTool(workspace=workspace.root),
                 "git": lambda: GitTool(workspace=workspace.root),
                 "ask_user": lambda: AskUserTool(agent_name=name),
+                "canonical_revision": lambda: CanonicalRevisionTool(
+                    actor=name, team_members=revision_members,
+                    workspaces_root=runtime / "workspaces", revision_store=revision_store),
             }
             tool_names = spec.get("tools", ["file_tool", "python_interpreter"])
+            if agent_role == "manager" and "canonical_revision" in tool_names:
+                raise ValueError("The manager cannot receive owner revision write permissions")
             unknown = set(tool_names) - constructors.keys()
             if unknown:
                 raise ValueError(f"Unknown tools for {name}: {sorted(unknown)}")
@@ -98,8 +111,15 @@ class Config(BaseConfig):
                 tools.append(AskUserTool(agent_name=name))
             # 显式产物导入：把上游正本复制进自己目录（打包自包含交付），写只落自己目录。
             if agent_role != "manager" and spec.get("file_import", True):
-                tools.append(FileImportTool(workspace=workspace.root,
-                                            workspaces_root=runtime / "workspaces"))
+                tools.append(RevisionAwareFileImportTool(
+                    workspace=workspace.root, workspaces_root=runtime / "workspaces",
+                    revision_store=revision_store))
+            # Revisions stay owner-applied. Match shared_read's opt-out so
+            # generated agents never gain tools beyond their explicit whitelist.
+            if (agent_role != "manager" and "file_tool" in tool_names
+                    and spec.get("shared_read", True) and spec.get("canonical_revision", True)
+                    and "canonical_revision" not in tool_names):
+                tools.append(constructors["canonical_revision"]())
             memory_on = self.memory_enabled and spec.get("memory_enabled", True)
             memory_root = (self._root / self.memory_dir).resolve() if self.memory_dir else runtime / "memory"
             memory = LongTermMemory(storage_path=memory_root / f"{name}.jsonl") if memory_on else None

@@ -9,6 +9,7 @@ runtime_dir: runtime
 memory_enabled: true
 skills_enabled: true
 max_workers: 3
+max_tasks: 14
 max_retries: 1
 python_mode: local
 agents:
@@ -19,7 +20,7 @@ agents:
   - name: researcher
     role: researcher
     capabilities: [research, search, analysis]
-    tools: [file_tool, search]
+    tools: [file_tool, search, primary_source]
   - name: executor
     role: coder
     capabilities: [coding, file_ops, testing]

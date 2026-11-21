@@ -1,54 +1,70 @@
-"""显式跨工作区产物导入：把其他 Agent 工作区的文件复制进自己的工作区。
-
-与 shared_read（只读）互补：审阅之后要"收编"上游正本（如 release 打包最终交付），
-需要显式、有界、落自己目录的复制。写操作永远只发生在调用者自己的工作区内。
-"""
+"""Explicit import of a verified canonical byte snapshot into the caller's workspace."""
 from __future__ import annotations
 
-import shutil
+import os
+import tempfile
 from pathlib import Path
 from typing import Any
 
 from .tool import Tool
-from .file_tool import sha256_of
+from .artifact_integrity import expected_digest, mismatch_result, read_snapshot, resolve_agent_root
 from ..utils.workspace import AgentWorkspace
 
 MAX_IMPORT_BYTES = 500_000
 
 
 class FileImportTool(Tool):
-    """从组内其他 Agent 工作区复制单个文件到自己的工作目录（含二进制，如截图）。"""
-
     name: str = "file_import"
     description: str = (
-        "把其他 Agent 工作区中的文件复制到你自己的工作目录（用于打包自包含交付物）。"
-        "agent 为源 Agent 名，path 为源文件相对其工作目录的路径，dest 为你目录内的目标路径。"
-        "单文件上限 500KB；写操作只发生在你自己的目录。"
+        "把其他 Agent 的正本文件导入自己的工作区。传 expected_sha256 锁定已审核版本；"
+        "哈希不匹配时不复制、不覆盖旧文件，返回失败及 shared_read 重读调用，须重审正本后重试。"
+        "单文件上限 500KB，写入仅发生在自己的目录。"
     )
     inputs: dict[str, dict[str, Any]] = {
-        "agent": {"type": "string", "description": "源 Agent 名称"},
-        "path": {"type": "string", "description": "源文件相对其工作目录的路径"},
-        "dest": {"type": "string", "description": "复制到你工作目录内的目标路径"},
+        "agent": {"type": "string", "description": "源 Agent 名称，不是路径"},
+        "path": {"type": "string", "description": "源文件相对源工作区的路径"},
+        "dest": {"type": "string", "description": "自己的工作区内的目标路径"},
+        "expected_sha256": {"type": "string", "description": "可选，审核时记录的完整 64 位 SHA-256"},
     }
     required: list[str] | None = ["agent", "path", "dest"]
-
     workspace: Path = Path("workspaces/default")
     workspaces_root: Path = Path("workspaces")
 
     def run(self, **kwargs: Any) -> Any:
-        agent = kwargs["agent"]
-        src_rel = kwargs["path"]
-        dest_rel = kwargs["dest"]
-        src_root = self.workspaces_root / agent
-        if not src_root.is_dir():
-            raise ValueError(f"不存在的工作区: {agent}")
+        agent, src_rel, dest_rel = kwargs["agent"], kwargs["path"], kwargs["dest"]
+        expected = expected_digest(kwargs.get("expected_sha256"))
+        src_root = resolve_agent_root(self.workspaces_root, agent)
         source = AgentWorkspace(root=src_root).resolve(src_rel)
         if not source.is_file():
             raise ValueError(f"源文件不存在: {agent}/{src_rel}")
-        if source.stat().st_size > MAX_IMPORT_BYTES:
-            raise ValueError(f"文件超出导入上限 {MAX_IMPORT_BYTES} 字节: {source.stat().st_size}")
-        dest = AgentWorkspace(root=self.workspace).resolve(dest_rel)
+        raw, digest = read_snapshot(source, MAX_IMPORT_BYTES)
+        if expected is not None and expected != digest:
+            result = mismatch_result(agent, src_rel, expected, digest)
+            result.update(dest=dest_rel, imported=False, destination_unchanged=True)
+            return result
+        own_workspace = AgentWorkspace(root=self.workspace)
+        dest = own_workspace.resolve(dest_rel)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, dest)
-        return {"imported": f"{agent}/{src_rel}", "dest": str(dest),
-                "bytes": source.stat().st_size, "sha256": sha256_of(dest)}
+        temporary: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(dir=dest.parent, prefix=".import-", delete=False) as stream:
+                temporary = Path(stream.name)
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+            if own_workspace.resolve(dest_rel) != dest:
+                raise ValueError("目标路径在导入期间发生变化，未写入")
+            os.replace(temporary, dest)
+            temporary = None
+            installed, installed_digest = read_snapshot(dest, MAX_IMPORT_BYTES)
+            if installed_digest != digest or installed != raw:
+                return {"returncode": 1, "error_code": "destination_changed",
+                        "output": "目标副本在导入后发生变化，不能将其视为已验证交付物。",
+                        "dest": str(dest), "expected_sha256": digest,
+                        "actual_sha256": installed_digest, "imported": False}
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+        return {"imported": f"{agent}/{src_rel}", "dest": str(dest), "bytes": len(raw),
+                "sha256": digest, "source_sha256": digest,
+                "hash_scope": "imported_snapshot_bytes", "verified_expected_hash": expected is not None}

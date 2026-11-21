@@ -1,0 +1,13 @@
+{
+  "source_url": "https://eprints.whiterose.ac.uk/id/eprint/207396/1/s40979-023-00146-z.pdf",
+  "retrieved_at": "2026-11-19T02:32:04.821928+00:00",
+  "http_status": 200,
+  "content_type": "application/pdf",
+  "final_url": "https://eprints.whiterose.ac.uk/id/eprint/207396/1/s40979-023-00146-z.pdf",
+  "bytes": 12071878,
+  "sha256": "d709bd8c286a53b007f12fdd57e4d1304fd88577b285da738819d27c1c0fd787",
+  "archive_sha256": "88247b3312e94b246a08c18009002cf2754efb4968cf61401de3f46f5300a98a",
+  "text_sha256": "63e0c220c6889aeeb63684930354d4aa7ec2524ec2ad9bc40c6898d16fac3e7a",
+  "pages": 39,
+  "extraction": "pypdf page.extract_text(), page markers added; no model-authored text"
+}

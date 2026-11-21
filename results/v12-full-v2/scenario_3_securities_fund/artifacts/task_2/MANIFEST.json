@@ -1,0 +1,110 @@
+{
+  "final_outputs": {
+    "research": [
+      {
+        "task": "t1",
+        "status": "completed",
+        "output_head": "Delivered. `research_notes_demand.md` is written to my workspace.\n\n## Deliverable\n\n**File:** `research_notes_demand.md` (English, single file)\n\n**Coverage against acceptance criteria:**\n- ✅ **≥3 scenarios, each with explicit assumptions** — Base (~50%), Optimistic (~25%), Pessimistic (~25%), each with numbered assumptions (A1–A6, B1–B5, C1–C5) and a cross-reference assumptions register (§4).\n- ✅ **Every key figure has a source + date** — two-tier tagging: **[VERIFIED]** (confirmed against a retrieved source, with source + date inline) vs. **[ESTIMATE]** (analyst knowledge base, explicitly flagged as not re-verified). No untagged numbers.\n- ✅ **Standalone uncertainty list** — §7 \"Data Gaps & Uncertainties\" with 10 items and materiality notes.\n\n**Content structure:**\n- §1 Demand structure by end-market: AI data center/accelerators, automotive, consumer, industrial & edge AI.\n- §2 Quantified end-2026 signals table (orders/inventory/capex): TSMC Q1 2026 revenue +35.1% YoY AI-driven; TSMC ~70% foundry share (30 Jun 2026); Goldman \"too many semis, not enough data center shells by 2028\" (12 Nov 2026); WFE/HBM/inventory estimates.\n- §3 Three scenarios 2027–2030 with assumptions and market-size outcomes.\n- §5 Segment-level CAGR table across the three scenarios.\n- §6 Investment implications + watch indicators.\n\n**Key verified anchors (retrieved 2026-11 via search):** TSMC +35.1% YoY Q1 2026 (CNBC/Wikipedia); TSMC ~70% foundry share; Goldman 2028 supply/shells warning (TIKR, 12 Nov 2026"
+      },
+      {
+        "task": "t2",
+        "status": "completed",
+        "output_head": "Delivered. `research_notes_supply.md` is written to my workspace.\n\n## Deliverable\n\n**File:** `research_notes_supply.md` (English, single file)\n\n**Coverage against acceptance criteria:**\n- ✅ **All five dimensions covered** — §1 leading-edge logic (≤2nm), §2 advanced packaging (CoWoS/SoIC), §3 HBM & memory cycle, §4 equipment & materials bottlenecks, §5 export controls & geographic capacity distribution.\n- ✅ **Each dimension gives a directional supply-constraint judgment with rationale** — every section has a \"Directional supply-constraint judgment\" subsection with 2027–2028 vs. 2029–2030 calls and stated drivers, plus numbered assumptions (A1–A3, B1–B3, C1–C3, D1–D3, E1–E3).\n- ✅ **Explicit key-uncertainty list** — §7 standalone table with 10 items (U1–U10) and materiality ratings.\n- ✅ **Sources & dates** — two-tier tagging: **[VERIFIED]** (retrieved this session, source + date inline) vs. **[ESTIMATE]** (knowledge base, flagged as not re-verified) vs. **[JUDGMENT]** (forward view with logic + counter-view). No untagged numbers.\n\n**Key directional conclusions:**\n- Constraints remain binding through 2027–2028 across all five dimensions; gradual easing into 2029–2030, conditional on no demand air-pocket, no geopolitical shock, and on-schedule ramps.\n- Largest single risk to the \"easing\" thesis: a demand reversal (U10) flipping tightness into glut.\n\n## Tool-Limitation Note (verification gap disclosure)\n- **Tool attempted:** `search` (Wikipedia/Brave backend).\n- **Failure:** 5 of 7"
+      },
+      {
+        "task": "t3",
+        "status": "completed",
+        "output_head": "Delivered. `research_notes_investment.md` is written to my workspace.\n\n## Deliverable\n\n**File:** `research_notes_investment.md` (English, single file)\n\n**Coverage against acceptance criteria:**\n- ✅ **≥5 sub-segments covered** — §1 Foundry, §2 Memory (DRAM/HBM/NAND), §3 Semiconductor Equipment (WFE), §4 EDA/IP, §5 AI Chips (accelerators/custom silicon).\n- ✅ **Each segment gives a cycle/valuation position judgment with rationale** — every section has explicit \"Cycle position,\" \"Valuation position,\" and \"Earnings elasticity\" subsections with stated drivers and [JUDGMENT]/[ESTIMATE] tags.\n- ✅ **Explicit beneficiaries vs. losers** — per-segment lists plus a consolidated §7 (structural beneficiaries: TSMC, ASML, SK Hynix/Micron, Synopsys/Cadence/Arm, Broadcom/Marvell; at-risk: mature-node foundries, late HBM qualifiers, China-exposed equipment vendors, Nvidia longer-term, merchant GPU challengers).\n- ✅ **Standalone uncertainty list** — §8 table with 10 items (U1–U10) and materiality ratings.\n\n**Key structure for downstream use:**\n- §0 methodology + two-tier source tagging ([VERIFIED] vs. [ESTIMATE] vs. [JUDGMENT]).\n- §6 cross-segment summary table (cycle / valuation / elasticity / net bias) — designed as the quick-reference matrix.\n- §9 data gaps & verification status.\n\n## ⚠️ Tool-limitation disclosure\nThe online search backend returned **empty results on 3 consecutive attempts** (queries: TSMC capex/CoWoS; HBM4 memory capex; semiconductor equipment capex). Per tool-failure discipl"
+      },
+      {
+        "task": "t4",
+        "status": "completed",
+        "output_head": "Delivered. `analysis.md` is written to my workspace.\n\n## Deliverable\n\n**File:** `analysis.md` (English, single file, slide-ready structure)\n\n**Basis:** I read the **full text** of all three upstream notes via `shared_read` (not the handoff summaries) — `research_notes_demand.md` (t1), `research_notes_supply.md` (t2), `research_notes_investment.md` (t3) — and synthesized only from their actual content.\n\n**Coverage against acceptance criteria:**\n- ✅ **3–5 core judgments** — 5 judgments (J1–J5), each with an explicit \"Evidence\" line citing the source note + section (e.g. `[t1 §2]`, `[t2 §8]`, `[t3 §5]`).\n- ✅ **Investment implications (direction + time dimension)** — §2 splits by horizon (2027–2028 scarcity regime vs. 2029–2030 easing regime) and by direction (structural beneficiaries vs. at-risk), each traced.\n- ✅ **Key risks with trigger condition + monitoring indicator** — §3 table, 6 risks (R1–R6), every row has both a trigger condition and named monitoring indicators, plus trace.\n- ✅ **Counter-views & falsification conditions** — §4 gives bull and bear counter-views and explicit falsification conditions for each of J1–J5.\n- ✅ **Traceability** — §5 traceability matrix maps every judgment to primary + supporting source sections.\n- ✅ **Slide-ready** — one-line \"Slide takeaway\" per judgment; tables for risks/implications.\n\n**Key judgments:** (J1) bifurcated cycle — AI/leading-edge strong, consumer/industrial/auto shallow; (J2) supply constraints binding through 2027–2028, condit"
+      },
+      {
+        "task": "t5",
+        "status": "completed",
+        "output_head": "Delivered.\n\n## Deliverable\n\n**File:** `slides.html` — single-file, self-contained slide deck (embedded CSS/JS, no external resources) built from the full text of `analysis.md` (read via `shared_read`, not the handoff summary).\n\n**Coverage against acceptance criteria:**\n- ✅ **Single canonical file** — `slides.html` is the only deck; no alternate versions.\n- ✅ **9 slides** — Title, Contents, Demand, Supply, Technology, Geopolitics, Investment Implications, Risks, Conclusion (covers all required page types).\n- ✅ **Keyboard + click navigation** — Arrow keys (←/→/↑/↓), Space, PageUp/Down, Home/End; click (right 75% forward / left 25% back); touch swipe. Verified working: each navigation step produced the correct page title.\n- ✅ **Embedded CSS/JS, no external resources** — documented in `README.md`; fully offline-capable.\n- ✅ **Real browser rendering verification** — 9/9 slides screenshotted in real Chromium (`slide-01-title.png` … `slide-09-conclusion.png`, saved alongside `slides.html`), **0 console errors**, and a programmatic overflow check confirmed **0 vertical / 0 horizontal overflow on every slide** (no clipping or misalignment).\n\n**Content fidelity:** every judgment (J1–J5), risk (R1–R6 with trigger + monitoring), and implication traces back to `analysis.md` sections; the `VERIFIED`/`ESTIMATE` data tags are preserved on-slide.\n\n## Files\n- `slides.html` — the deck (open directly in a browser).\n- `README.md` — open/navigation instructions, contents, external-resource disclos"
+      },
+      {
+        "task": "t7",
+        "status": "completed",
+        "output_head": "All six numbered items from `review_final.md` are fixed, re-rendered, and logged. Summary below.\n\n## What I did\n\nI read the review's authoritative copy in full via `shared_read` (not the handoff summary), then read the canonical `slides.html`, `analysis.md`, and `README.md` in full before editing. Every numbered item — including the two optional advisories — was fixed; none was declined on \"out of write scope\" grounds.\n\n| # | Issue | Fix |\n|---|---|---|\n| **F-01** | TOC listed 8 sections but deck had 7 content slides (numbering off-by-one) | Added the missing slides and renumbered: TOC now has 9 entries matching 9 content slides; kickers run 01–09; footers `n / 11` |\n| **F-02** | Counter-views compressed to one line vs. `analysis.md` §4 | New dedicated slide 9 with bull thesis (~25%), bear thesis (~25%), and J1–J5 falsification conditions, each traced |\n| **F-03** | Truncated Goldman quote in a bullish card changed its meaning | Removed the half-quote from the bullish card; moved the **full** phrase (\"too many semiconductors and not enough data center shells\") to the bear-thesis card; also corrected `analysis.md` §6.2 |\n| **F-04** | JS comment said \"left third\" but code used `x < 0.25` | Comment corrected to \"left quarter\"; code and README were already correct |\n| **F-05** (opt) | No data-gaps slide | Added slide 10 \"Data Gaps & Verification\" from `analysis.md` §6; slide 1 caveat now points to it |\n| **F-06** (opt) | J5 trace mismatch | Aligned deck J5 trace to `[t3 §5, §3, §"
+      }
+    ],
+    "risk": [
+      {
+        "task": "t6",
+        "status": "completed",
+        "output_head": "Review complete. I read the authoritative copies directly via `shared_read` (not the handoff summary) and independently reproduced the render in real Chromium.\n\n## Deliverable\n- **`review_final.md`** — final review of `slides.html` against `analysis.md`, with 4 numbered must-fix items and independent render evidence.\n\n## Independent render evidence (my own, not the author's screenshots)\n- `review-slide-01.png` (title), `review-slide-02-toc.png` (contents) — real Chromium, **0 console errors**, DOM 329 elements.\n- Programmatic check on the canonical file: **9 slides, 0 vertical / 0 horizontal overflow on every slide**; navigation `go(0)→next→next→prev→go(8)` returned indices `0,1,2,1,8`; `window.__deck.count = 9`. The author's three render claims are **independently confirmed**.\n\n## Must-fix items (4)\n| # | Issue | File / location | Severity |\n|---|---|---|---|\n| **F-01** | Contents page lists **8** sections but the deck has only **7** content slides; kickers run 01–07, so TOC item 07 \"Counter-Views\" has no slide and \"Conclusion\" is mislabeled 08. | `slides.html` slide 2 (`.toc-list`) vs. slide 9 kicker | Medium |\n| **F-02** | Counter-views under-represented: `analysis.md` §4 (bull/bear theses + J1–J5 falsification) is compressed to one line; TOC promises a section that isn't delivered. | `slides.html` slides 3 & 9; source `analysis.md` §4 | Medium |\n| **F-03** | Truncated Goldman quote — full source phrase is *\"too many semiconductors and not enough data center shells\"* (bear"
+      },
+      {
+        "task": "t8",
+        "status": "completed",
+        "output_head": "## Sign-off complete — APPROVED\n\nI read the authoritative copies directly via `shared_read` (not the handoff summary): `research/slides.html`, `research/analysis.md`, `research/fix_log.md`, and the review being closed (`risk/review_final.md`). I then re-verified every numbered item and independently reproduced the render in real Chromium.\n\n### Item-by-item re-verification (F-01 … F-06) — 6/6 PASS\n\n| # | Finding | Verdict | Evidence |\n|---|---|---|---|\n| F-01 | TOC/kicker numbering off-by-one | **PASS** | TOC now has 9 entries (`01`–`09`); deck = 11 slides = 1 title + 1 TOC + 9 content; kickers run `01`–`09`; footers `n / 11`. TOC count == content slides, item-for-item. |\n| F-02 | Counter-views under-represented | **PASS** | New slide 9 presents Bull (~25%) and Bear (~25%) theses each with falsification condition, plus J1–J5 card — matches `analysis.md` §4.1–4.3. |\n| F-03 | Truncated Goldman quote in bullish card | **PASS** | Half-quote removed from bullish card; full phrase `\"too many semiconductors and not enough data center shells\"` now in the bear-thesis card (programmatic `goldmanFull=true`); `analysis.md` §6.2 corrected. |\n| F-04 | JS comment vs. code/README | **PASS** | Comment now `left quarter = back` (`commentFixed=true`); code `x < 0.25` and README agree. |\n| F-05 (opt) | No data-gaps slide | **PASS** | New slide 10 \"Data gaps & verification status\" from `analysis.md` §6; slide 1 caveat points to it. |\n| F-06 (opt) | J5 trace mismatch | **PASS** | J5 trace now `[t3 "
+      }
+    ]
+  },
+  "imports": [
+    {
+      "by": "risk",
+      "agent": "research",
+      "path": "slides.html",
+      "dest": "slides.html",
+      "sha256": ""
+    },
+    {
+      "by": "risk",
+      "agent": "research",
+      "path": "slides.html",
+      "dest": "slides.html",
+      "sha256": ""
+    }
+  ],
+  "files": {
+    "fund_manager": [
+      "assumptions_policy.md",
+      "investment_proposal.md"
+    ],
+    "research": [
+      "README.md",
+      "analysis.md",
+      "fix_log.md",
+      "research_notes.md",
+      "research_notes_demand.md",
+      "research_notes_investment.md",
+      "research_notes_supply.md",
+      "slide-01-title.png",
+      "slide-02-toc.png",
+      "slide-03-demand.png",
+      "slide-04-supply.png",
+      "slide-05-technology.png",
+      "slide-06-geopolitics.png",
+      "slide-07-implications.png",
+      "slide-08-risks.png",
+      "slide-09-conclusion.png",
+      "slide-09-counterviews.png",
+      "slide-10-datagaps.png",
+      "slide-11-conclusion.png",
+      "slide-nav-check.png",
+      "slide-overflow-check.png",
+      "slides.html"
+    ],
+    "risk": [
+      "acceptance_review.md",
+      "final_signoff.md",
+      "review-slide-01.png",
+      "review-slide-02-toc.png",
+      "review_final.md",
+      "risk_review.md",
+      "signoff-nav-check.png",
+      "signoff-slide-01.png",
+      "signoff-slide-02-toc.png",
+      "signoff.md",
+      "slides.html"
+    ],
+    "marketing": [
+      "client_intro.md"
+    ]
+  }
+}

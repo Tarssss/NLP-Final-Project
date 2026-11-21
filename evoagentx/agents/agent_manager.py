@@ -153,7 +153,8 @@ class AgentManager(BaseConfig):
                     "workspace": str(agent.workspace.root.resolve()) if agent.workspace else None,
                     "tool_events": deepcopy(getattr(agent, "tool_events", []))}
 
-    def run_goal(self, goal: str, planner: TaskPlanner | None = None) -> dict[str, Any]:
+    def run_goal(self, goal: str, planner: TaskPlanner | None = None, *,
+                 continue_session: bool = False) -> dict[str, Any]:
         if planner is None:
             planner = next((agent for agent in self.agents if isinstance(agent, TaskPlanner)), None)
         if planner is None:
@@ -161,10 +162,16 @@ class AgentManager(BaseConfig):
         if not self.agents:
             raise ValueError("没有可用的 Worker Agent")
         started = time.perf_counter()
-        session = self.start_session()
+        session = self.session if continue_session and self.session is not None else self.start_session()
+        planning_goal = goal
+        if continue_session:
+            public = [message for message in session.transcript() if message["channel"] == session.channel]
+            if public:
+                context = "\n".join(f"{m['sender']}: {m['content'][:500]}" for m in public[-12:])
+                planning_goal = f"{goal}\n\nPrior public team discussion (context only):\n{context}"
         session.human_message(goal)
         try:
-            plan = planner.plan(goal)
+            plan = planner.plan(planning_goal)
         except ClarificationRequired as exc:
             answer = self.ask_human(str(exc)) if self.hitl is not None else ""
             if not answer.strip():
@@ -172,7 +179,7 @@ class AgentManager(BaseConfig):
                         "subtasks": [], "results": [], "success": None,
                         "execution_success": False, "transcript": session.transcript()}
             try:
-                plan = planner.plan(f"{goal}\n用户补充：{answer}")
+                plan = planner.plan(f"{planning_goal}\n用户补充：{answer}")
             except ClarificationRequired as followup:
                 return {"goal": goal, "status": "needs_input", "question": str(followup),
                         "subtasks": [], "results": [], "success": None,

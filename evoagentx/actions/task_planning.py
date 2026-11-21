@@ -10,7 +10,7 @@ from .action import Action, ActionInput, ActionOutput
 
 class TaskPlanningInput(ActionInput):
     goal: str = Field(min_length=1)
-    max_tasks: int = Field(default=8, ge=1, le=100)
+    max_tasks: int = Field(default=14, ge=1, le=100)
 
 
 class TaskPlanning(Action):

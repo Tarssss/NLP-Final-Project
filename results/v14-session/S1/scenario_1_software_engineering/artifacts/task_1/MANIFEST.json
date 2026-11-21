@@ -1,0 +1,107 @@
+{
+  "final_outputs": {
+    "lead": [
+      {
+        "task": "S1T1-L",
+        "status": "completed",
+        "output_head": "Scope recorded in lead/scope.md. A single-browser coordinator prototype is the explicit unconfirmed boundary; no shared-server or authentication claim. Dev owns index.html and README.md. Acceptance covers availability, interval overlap, cancellation, persistence, and safe rendering. Handoff checksum: lead/scope.md -> dbba8e702b2d392d73f892e020ab2d72cbfc16524dc7307f4c458ff14d7e3a4d. No tool limitation encountered."
+      }
+    ],
+    "dev": [
+      {
+        "task": "S1T1-D",
+        "status": "completed",
+        "output_head": "Implemented shared Roomline v1.0. A requester clarification superseded provisional localStorage scope: Python standard-library HTTP + SQLite now gives all browsers one authoritative schedule; BEGIN IMMEDIATE protects overlap check+insert. Live canonical service http://127.0.0.1:18765, PID 36156. Real Chromium smoke passed UI booking, cancellation and retained history with zero console errors; smoke_t1.png. Deliverables dev/index.html, server.py, README.md, DESIGN_CHANGE.md; database bookings.sqlite3 contains a labelled development smoke record. No authentication; trusted network only. QA must independently test concurrent clients, intervals, cancellation and persistence. Checksums: index.html=13eca1c4871c6a868eae899dae3042c2e02d2ce9ae1949b4af9906c15d839cc2; server.py=2980e0e6d794db68bd1c9b7840231683f7b5a8a9eca8bee7ec709635cb5fccea; README.md=24c8753c3a24176ccc7d5a155005783dfcd716c1f4a7805a10d21ac7e87ceaba; DESIGN_CHANGE.md=5082dce7b969bef12df7bb7186f681b067060a9639eb0cb7f7c6b5ac403011d3. No tool failure encountered."
+      },
+      {
+        "task": "S1T1-F",
+        "status": "completed",
+        "output_head": "Reviewed QA original and no pending revisions. Zero must-fix items; no source changes made. Deliverable dev/fixes_t1.md SHA-256 c59636da5644a7a1a3cc9809ba8b9fb84f43c251263e66f072993a9702d0cb7d. index/server/README hashes unchanged as recorded. Request independent QA re-verification of current canonical files and the shared live service. A transient mailbox permission failure was recovered by task retry; no app test failure occurred."
+      }
+    ],
+    "qa": [
+      {
+        "task": "S1T1-Q",
+        "status": "completed",
+        "output_head": "Final acceptance found 0 must-fix defects in the shared-server prototype scope. All 13 independent API cases passed including two concurrent clients, plus real Chromium form/cancellation/literal-text checks with zero console errors. Canonical sources matched their full hashes. Deliverables: qa/acceptance_t1.md (0072a6e7cbf959acfeadd9941c41e8cd9a3e5ecb487203605c8f88b11fcf669e), api_test_t1.json, acceptance_t1.png. Remains a trusted-network prototype without authentication; database is labelled QA activity. No formal production security or load validation. Dev should record zero-change disposition before independent re-verification."
+      },
+      {
+        "task": "S1T1-V",
+        "status": "completed",
+        "output_head": "Independent hash-pinned re-verification passed: fresh Chromium shows 3 active plus 1 cancelled persisted bookings, no console errors. Deliverable qa/verification_t1.md SHA-256 f1d2e152429218e1dd4dc06554530697b33ebafe8a5e855dd9081dc6672eddc3. New external R-T2-01 connection-lifecycle finding remains open by explicit request for Task2; release is conditional demonstration only, not production approval. T1 implementation hashes unchanged; release must independently check and package exact originals."
+      }
+    ],
+    "release": [
+      {
+        "task": "S1T1-R",
+        "status": "completed",
+        "output_head": "CONDITIONAL demonstration release: release/final_package contains exact hash-verified index.html, server.py, README.md and DESIGN_CHANGE.md. Run python server.py, open http://127.0.0.1:8765. Independently tested booking/cancellation in real Chromium with no console errors; release_t1.png. QA has 13 passing API cases including concurrent conflict exclusion. Open R-T2-01 SQLite connection lifecycle fix is scheduled for Task2, so not unconditional or production approved. No authentication; trusted network only; demo-room assumptions unconfirmed. release/release_t1.md SHA-256 a99eafc9d85828d3b1a9327ce2b1f9c4c37142f1b9aa62b6384b73dbe2f8fabb. Live canonical service and its SQLite records remain for Task2."
+      }
+    ]
+  },
+  "imports": [
+    {
+      "by": "release",
+      "agent": "dev",
+      "path": "index.html",
+      "dest": "final_package/index.html",
+      "expected_sha256": "13eca1c4871c6a868eae899dae3042c2e02d2ce9ae1949b4af9906c15d839cc2",
+      "sha256": ""
+    },
+    {
+      "by": "release",
+      "agent": "dev",
+      "path": "server.py",
+      "dest": "final_package/server.py",
+      "expected_sha256": "2980e0e6d794db68bd1c9b7840231683f7b5a8a9eca8bee7ec709635cb5fccea",
+      "sha256": ""
+    },
+    {
+      "by": "release",
+      "agent": "dev",
+      "path": "README.md",
+      "dest": "final_package/README.md",
+      "expected_sha256": "24c8753c3a24176ccc7d5a155005783dfcd716c1f4a7805a10d21ac7e87ceaba",
+      "sha256": ""
+    },
+    {
+      "by": "release",
+      "agent": "dev",
+      "path": "DESIGN_CHANGE.md",
+      "dest": "final_package/DESIGN_CHANGE.md",
+      "expected_sha256": "5082dce7b969bef12df7bb7186f681b067060a9639eb0cb7f7c6b5ac403011d3",
+      "sha256": ""
+    }
+  ],
+  "files": {
+    "lead": [
+      "scope.md"
+    ],
+    "dev": [
+      "DESIGN_CHANGE.md",
+      "README.md",
+      "bookings.sqlite3",
+      "fixes_t1.md",
+      "index.html",
+      "server.log",
+      "server.pid",
+      "server.py",
+      "smoke_t1.png"
+    ],
+    "qa": [
+      "acceptance_t1.md",
+      "acceptance_t1.png",
+      "api_test_t1.json",
+      "verification_t1.md",
+      "verification_t1.png"
+    ],
+    "release": [
+      "final_package\\DESIGN_CHANGE.md",
+      "final_package\\README.md",
+      "final_package\\index.html",
+      "final_package\\server.py",
+      "release_t1.md",
+      "release_t1.png"
+    ]
+  }
+}

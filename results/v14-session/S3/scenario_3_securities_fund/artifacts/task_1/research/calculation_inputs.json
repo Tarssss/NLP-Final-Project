@@ -1,0 +1,18 @@
+{
+  "adverse": {
+    "return": -0.13799999999999998,
+    "end_hkd": 862000.0
+  },
+  "illustration": {
+    "return": 0.048999999999999995,
+    "end_hkd": 1049000.0
+  },
+  "favourable": {
+    "return": 0.093,
+    "end_hkd": 1093000.0
+  },
+  "weight_sum": 0.9999999999999999,
+  "amount_sum": 1000000,
+  "severe_end_hkd": 650000.0,
+  "combined_end_hkd": 593200.0000000001
+}

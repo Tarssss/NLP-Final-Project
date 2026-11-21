@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def planner_for(cfg, manager):
-    return TaskPlanner(name="planner", llm=get_llm(cfg.llm_config), worker_specs=[
+    return TaskPlanner(name="planner", llm=get_llm(cfg.llm_config), max_tasks=cfg.max_tasks, worker_specs=[
         {"name": a.name, "role": a.role, "capabilities": a.capabilities} for a in manager.agents])
 
 

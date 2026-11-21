@@ -1,0 +1,808 @@
+{
+  "started_at": "2026-11-16 01:15:46",
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "scenarios": {
+    "scenario_1_software_engineering": {
+      "scenario": "scenario_1_software_engineering",
+      "agents": [
+        "lead",
+        "dev",
+        "qa",
+        "release"
+      ],
+      "tasks": {
+        "task_1": {
+          "goal": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+          "status": "completed",
+          "execution_success": true,
+          "elapsed_seconds": 1165.3,
+          "num_subtasks": 10,
+          "subtask_status": {
+            "design": {
+              "status": "completed",
+              "agent": "lead",
+              "error": null
+            },
+            "develop": {
+              "status": "completed",
+              "agent": "dev",
+              "error": null
+            },
+            "docs": {
+              "status": "completed",
+              "agent": "release",
+              "error": null
+            },
+            "test": {
+              "status": "completed",
+              "agent": "qa",
+              "error": null
+            },
+            "fix-test": {
+              "status": "completed",
+              "agent": "dev",
+              "error": null
+            },
+            "retest": {
+              "status": "completed",
+              "agent": "qa",
+              "error": null
+            },
+            "acceptance": {
+              "status": "completed",
+              "agent": "lead",
+              "error": null
+            },
+            "fix-final-code": {
+              "status": "completed",
+              "agent": "dev",
+              "error": null
+            },
+            "fix-final-docs": {
+              "status": "completed",
+              "agent": "release",
+              "error": null
+            },
+            "signoff": {
+              "status": "completed",
+              "agent": "lead",
+              "error": null
+            }
+          },
+          "error": null,
+          "artifact_files": {
+            "lead": [
+              "DELIVERY.md",
+              "SIGN_OFF.md",
+              "design.md",
+              "review.md"
+            ],
+            "dev": [
+              "README.md",
+              "USER_GUIDE.md",
+              "booking.db",
+              "booking.py",
+              "code_fix_report.md",
+              "db.py",
+              "fix_evidence.md",
+              "fix_render_booking_ok.png",
+              "fix_render_cancel_confirm.png",
+              "fix_render_xss_safe.png",
+              "fix_verify_render.png",
+              "screenshot_1_availability.png",
+              "screenshot_2_booking_form.png",
+              "screenshot_3_cancel_confirm.png",
+              "screenshot_4_after_cancel.png",
+              "server.pid",
+              "server.port",
+              "server.py",
+              "server_run.log",
+              "static/app.js",
+              "static/index.html",
+              "static/style.css",
+              "test_evidence.md",
+              "tests/test_api.py"
+            ],
+            "qa": [
+              "api_results.txt",
+              "booking.db",
+              "booking.py",
+              "db.py",
+              "defects.md",
+              "qa_render_1_initial.png",
+              "qa_render_2_booking.png",
+              "qa_render_3_cancel.png",
+              "qa_render_4_after_cancel.png",
+              "qa_render_5_xss.png",
+              "reverify_report.md",
+              "server.log",
+              "server.py",
+              "static/app.js",
+              "static/index.html",
+              "static/style.css",
+              "test_evidence.md",
+              "test_plan.md",
+              "tests/test_api.py",
+              "verify_server.log",
+              "verify_xss_render.png",
+              "verify_xss_render2.png"
+            ],
+            "release": [
+              "DESIGN_PATCH.md",
+              "FIX_REPORT.md",
+              "USER_GUIDE.md"
+            ]
+          }
+        },
+        "task_2": {
+          "goal": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+          "status": "completed",
+          "execution_success": true,
+          "elapsed_seconds": 1342.8,
+          "num_subtasks": 9,
+          "subtask_status": {
+            "1": {
+              "status": "completed",
+              "agent": "lead",
+              "error": null
+            },
+            "2": {
+              "status": "completed",
+              "agent": "dev",
+              "error": null
+            },
+            "3": {
+              "status": "completed",
+              "agent": "dev",
+              "error": null
+            },
+            "4": {
+              "status": "completed",
+              "agent": "qa",
+              "error": null
+            },
+            "5": {
+              "status": "completed",
+              "agent": "qa",
+              "error": null
+            },
+            "6": {
+              "status": "completed",
+              "agent": "dev",
+              "error": null
+            },
+            "7": {
+              "status": "completed",
+              "agent": "lead",
+              "error": null
+            },
+            "8": {
+              "status": "completed",
+              "agent": "qa",
+              "error": null
+            },
+            "9": {
+              "status": "completed",
+              "agent": "release",
+              "error": null
+            }
+          },
+          "error": null,
+          "artifact_files": {
+            "lead": [
+              "DELIVERY.md",
+              "SIGN_OFF.md",
+              "design.md",
+              "dev-doc-patches/ui-test_evidence.md",
+              "docs/dashboard-spec.md",
+              "fix-report.md",
+              "review.md"
+            ],
+            "dev": [
+              "README.md",
+              "USER_GUIDE.md",
+              "_integration/booking.db",
+              "booking.db",
+              "booking.py",
+              "code_fix_report.md",
+              "db.py",
+              "fix_evidence.md",
+              "fix_render_booking_ok.png",
+              "fix_render_cancel_confirm.png",
+              "fix_render_xss_safe.png",
+              "fix_verify_render.png",
+              "screenshot_1_availability.png",
+              "screenshot_2_booking_form.png",
+              "screenshot_3_cancel_confirm.png",
+              "screenshot_4_after_cancel.png",
+              "screenshots/dashboard-ui-empty-fixed.png",
+              "screenshots/dashboard-ui-filtered.png",
+              "screenshots/dashboard-ui-fixed.png",
+              "screenshots/dashboard-ui-probe-fixed.png",
+              "screenshots/dashboard-ui-probe2-fixed.png",
+              "screenshots/dashboard-ui.png",
+              "server.pid",
+              "server.port",
+              "server.py",
+              "server_run.log",
+              "src/dashboard/README.md",
+              "src/dashboard/__init__.py",
+              "src/dashboard/aggregation.py",
+              "src/dashboard/test_evidence.md",
+              "src/dashboard/ui/README.md",
+              "src/dashboard/ui/app.js",
+              "src/dashboard/ui/demo.db",
+              "src/dashboard/ui/index.html",
+              "src/dashboard/ui/serve.py",
+              "src/dashboard/ui/server.pid",
+              "src/dashboard/ui/server.port",
+              "src/dashboard/ui/server_run.log",
+              "src/dashboard/ui/style.css",
+              "src/dashboard/ui/test_evidence.md",
+              "static/app.js",
+              "static/index.html",
+              "static/style.css",
+              "test_evidence.md",
+              "tests/test_aggregation.py",
+              "tests/test_api.py"
+            ],
+            "qa": [
+              "api_results.txt",
+              "booking.db",
+              "booking.py",
+              "db.py",
+              "defects.md",
+              "edge.db",
+              "final_render_empty.png",
+              "final_render_empty_probe.png",
+              "final_render_fixed.png",
+              "final_render_fixed2.png",
+              "final_render_full.png",
+              "final_render_probe.png",
+              "qa/dashboard-e2e-report.md",
+              "qa/final-verification-report.md",
+              "qa_dashboard_click_filtered.png",
+              "qa_dashboard_empty.png",
+              "qa_dashboard_filtered.png",
+              "qa_dashboard_full.png",
+              "qa_dashboard_probe.png",
+              "qa_dashboard_probe2.png",
+              "qa_edge.log",
+              "qa_render_1_initial.png",
+              "qa_render_2_booking.png",
+              "qa_render_3_cancel.png",
+              "qa_render_4_after_cancel.png",
+              "qa_render_5_xss.png",
+              "qa_server.log",
+              "reverify_report.md",
+              "review/acceptance-review.md",
+              "review_dashboard_empty.png",
+              "review_dashboard_empty_probe.png",
+              "review_dashboard_full.png",
+              "review_dashboard_probe.png",
+              "review_dashboard_probe2.png",
+              "server.log",
+              "server.py",
+              "src/dashboard/__init__.py",
+              "src/dashboard/aggregation.py",
+              "src/dashboard/ui/app.js",
+              "src/dashboard/ui/demo.db",
+              "src/dashboard/ui/index.html",
+              "src/dashboard/ui/serve.py",
+              "src/dashboard/ui/style.css",
+              "static/app.js",
+              "static/index.html",
+              "static/style.css",
+              "test_evidence.md",
+              "test_plan.md",
+              "tests/test_api.py",
+              "verify/booking.py",
+              "verify/db.py",
+              "verify/server.port",
+              "verify/server.py",
+              "verify/server_run.log",
+              "verify/src/dashboard/__init__.py",
+              "verify/src/dashboard/aggregation.py",
+              "verify/src/dashboard/ui/app.js",
+              "verify/src/dashboard/ui/demo.db",
+              "verify/src/dashboard/ui/index.html",
+              "verify/src/dashboard/ui/serve.py",
+              "verify/src/dashboard/ui/style.css",
+              "verify_server.log",
+              "verify_xss_render.png",
+              "verify_xss_render2.png"
+            ],
+            "release": [
+              "DESIGN_PATCH.md",
+              "FIX_REPORT.md",
+              "USER_GUIDE.md",
+              "final-delivery.md",
+              "final_package/README.md",
+              "final_package/RELEASE_NOTES.md",
+              "final_package/START_HERE.md",
+              "final_package/USER_GUIDE.md",
+              "final_package/booking.py",
+              "final_package/db.py",
+              "final_package/docs/dashboard-spec.md",
+              "final_package/docs/design.md",
+              "final_package/server.py",
+              "final_package/src/dashboard/README.md",
+              "final_package/src/dashboard/__init__.py",
+              "final_package/src/dashboard/aggregation.py",
+              "final_package/src/dashboard/ui/README.md",
+              "final_package/src/dashboard/ui/app.js",
+              "final_package/src/dashboard/ui/demo.db",
+              "final_package/src/dashboard/ui/index.html",
+              "final_package/src/dashboard/ui/serve.py",
+              "final_package/src/dashboard/ui/style.css",
+              "final_package/static/app.js",
+              "final_package/static/index.html",
+              "final_package/static/style.css",
+              "final_package/tests/test_aggregation.py",
+              "final_package/tests/test_api.py",
+              "final_package/verification/SIGN_OFF.md",
+              "final_package/verification/acceptance-review.md",
+              "final_package/verification/defects.md",
+              "final_package/verification/final-verification-report.md",
+              "final_package/verification/reverify_report.md",
+              "final_package/verification/review.md"
+            ]
+          }
+        }
+      }
+    },
+    "scenario_2_newsroom": {
+      "scenario": "scenario_2_newsroom",
+      "agents": [
+        "chief_editor",
+        "reporter",
+        "fact_checker",
+        "editor"
+      ],
+      "tasks": {
+        "task_1": {
+          "goal": "We want to produce a news report on “AI on HKUST University Campuses” for students and faculty. Please choose a specific recent event worth reporting, investigate it, and prepare the report for publication across different channels. Help readers understand what happened and why it matters. You can discuss the choice of story and the audience’s needs with me.",
+          "status": "completed",
+          "execution_success": true,
+          "elapsed_seconds": 515.6,
+          "num_subtasks": 9,
+          "subtask_status": {
+            "T1": {
+              "status": "completed",
+              "agent": "reporter",
+              "error": null
+            },
+            "T2": {
+              "status": "completed",
+              "agent": "fact_checker",
+              "error": null
+            },
+            "T3": {
+              "status": "completed",
+              "agent": "reporter",
+              "error": null
+            },
+            "T4": {
+              "status": "completed",
+              "agent": "editor",
+              "error": null
+            },
+            "T5": {
+              "status": "completed",
+              "agent": "editor",
+              "error": null
+            },
+            "T6": {
+              "status": "completed",
+              "agent": "fact_checker",
+              "error": null
+            },
+            "T7": {
+              "status": "completed",
+              "agent": "chief_editor",
+              "error": null
+            },
+            "T8": {
+              "status": "completed",
+              "agent": "editor",
+              "error": null
+            },
+            "T9": {
+              "status": "completed",
+              "agent": "chief_editor",
+              "error": null
+            }
+          },
+          "error": null,
+          "artifact_files": {
+            "chief_editor": [
+              "必改项清单.md",
+              "签发确认书.md"
+            ],
+            "reporter": [
+              "bing.png",
+              "bing_links.png",
+              "bing_search.png",
+              "bing_urls.png",
+              "ctg.png",
+              "ddg.png",
+              "hkust_ai_news.png",
+              "hkust_ai_news2.png",
+              "hkust_body.png",
+              "hkust_cse.png",
+              "hkust_headlines.png",
+              "hkust_news.png",
+              "hkust_news2.png",
+              "hkust_official.png",
+              "hkust_unitree_src.png",
+              "mirage.png",
+              "mirage_links.png",
+              "more_src.png",
+              "src2.png",
+              "src3.png",
+              "src4.png",
+              "unitree.png",
+              "unitree_article.png",
+              "unitree_tail.png",
+              "事件选择备忘录.md",
+              "新闻报告初稿.md"
+            ],
+            "fact_checker": [
+              "verify_mirage.png",
+              "verify_mirage_body.png",
+              "verify_mirage_tail.png",
+              "verify_scmp.png",
+              "verify_yahoo.png",
+              "事件选择事实核查报告.md",
+              "最终事实核查报告.md"
+            ],
+            "editor": [
+              "修订说明.md",
+              "多渠道发布包.md",
+              "最终事实核查报告_修订副本.md",
+              "最终新闻报告正本.md",
+              "编辑修改记录.md"
+            ]
+          }
+        },
+        "task_2": {
+          "goal": "Please investigate the following claim: \"AI-writing detectors can reliably determine whether a university student's assignment was written by AI.\" Examine the evidence and produce a fact-check article for students and faculty explaining your conclusion and any remaining uncertainty. You can discuss the interpretation of the claim, editorial angle, and questions that arise with me during the process.",
+          "status": "completed",
+          "execution_success": true,
+          "elapsed_seconds": 635.2,
+          "num_subtasks": 10,
+          "subtask_status": {
+            "T1": {
+              "status": "completed",
+              "agent": "chief_editor",
+              "error": null
+            },
+            "T2": {
+              "status": "completed",
+              "agent": "reporter",
+              "error": null
+            },
+            "T3": {
+              "status": "completed",
+              "agent": "fact_checker",
+              "error": null
+            },
+            "T4": {
+              "status": "completed",
+              "agent": "reporter",
+              "error": null
+            },
+            "T5": {
+              "status": "completed",
+              "agent": "editor",
+              "error": null
+            },
+            "T6": {
+              "status": "completed",
+              "agent": "fact_checker",
+              "error": null
+            },
+            "T7": {
+              "status": "completed",
+              "agent": "reporter",
+              "error": null
+            },
+            "T8": {
+              "status": "completed",
+              "agent": "editor",
+              "error": null
+            },
+            "T9": {
+              "status": "completed",
+              "agent": "reporter",
+              "error": null
+            },
+            "T10": {
+              "status": "completed",
+              "agent": "editor",
+              "error": null
+            }
+          },
+          "error": null,
+          "artifact_files": {
+            "chief_editor": [
+              "editorial_brief.md",
+              "必改项清单.md",
+              "签发确认书.md"
+            ],
+            "reporter": [
+              "article_draft.md",
+              "article_final.md",
+              "bing.png",
+              "bing_links.png",
+              "bing_search.png",
+              "bing_urls.png",
+              "ctg.png",
+              "ddg.png",
+              "evidence_notes.md",
+              "fix_log.md",
+              "hkust_ai_news.png",
+              "hkust_ai_news2.png",
+              "hkust_body.png",
+              "hkust_cse.png",
+              "hkust_headlines.png",
+              "hkust_news.png",
+              "hkust_news2.png",
+              "hkust_official.png",
+              "hkust_unitree_src.png",
+              "mirage.png",
+              "mirage_links.png",
+              "more_src.png",
+              "src2.png",
+              "src3.png",
+              "src4.png",
+              "unitree.png",
+              "unitree_article.png",
+              "unitree_tail.png",
+              "wiki2.png",
+              "wiki3.png",
+              "wiki_ai_detection.png",
+              "事件选择备忘录.md",
+              "新闻报告初稿.md"
+            ],
+            "fact_checker": [
+              "article_fact_check.md",
+              "evidence_fact_check.md",
+              "liang.png",
+              "liang10.png",
+              "liang11.png",
+              "liang2.png",
+              "liang3.png",
+              "liang4.png",
+              "liang5.png",
+              "liang6.png",
+              "liang7.png",
+              "liang8.png",
+              "liang9.png",
+              "pangram.png",
+              "sadasivan.png",
+              "vanderbilt.png",
+              "vanderbilt2.png",
+              "vanderbilt3.png",
+              "vanderbilt4.png",
+              "vanderbilt5.png",
+              "vanderbilt6.png",
+              "verify_mirage.png",
+              "verify_mirage_body.png",
+              "verify_mirage_tail.png",
+              "verify_scmp.png",
+              "verify_yahoo.png",
+              "weber.png",
+              "weber2.png",
+              "weber3.png",
+              "weber4.png",
+              "weber5.png",
+              "wiki_check.png",
+              "wiki_check2.png",
+              "wiki_check3.png",
+              "wiki_check4.png",
+              "wiki_check5.png",
+              "wiki_check6.png",
+              "事件选择事实核查报告.md",
+              "最终事实核查报告.md"
+            ],
+            "editor": [
+              "acceptance_review.md",
+              "editorial_review.md",
+              "signoff.md",
+              "修订说明.md",
+              "多渠道发布包.md",
+              "最终事实核查报告_修订副本.md",
+              "最终新闻报告正本.md",
+              "编辑修改记录.md"
+            ]
+          }
+        }
+      }
+    },
+    "scenario_3_securities_fund": {
+      "scenario": "scenario_3_securities_fund",
+      "agents": [
+        "fund_manager",
+        "research",
+        "risk",
+        "marketing"
+      ],
+      "tasks": {
+        "task_1": {
+          "goal": "I am 25 years old, have HKD 1,000,000, and would like to invest in US stocks. Please research and develop a simulated investment proposal for me, explain the reasons for the allocation and its risks, and prepare an introduction I can understand. You can ask me further questions about my investment objectives, time horizon, and risk preferences.",
+          "status": "completed",
+          "execution_success": true,
+          "elapsed_seconds": 483.6,
+          "num_subtasks": 10,
+          "subtask_status": {
+            "T1": {
+              "status": "completed",
+              "agent": "research",
+              "error": null
+            },
+            "T2": {
+              "status": "completed",
+              "agent": "fund_manager",
+              "error": null
+            },
+            "T3": {
+              "status": "completed",
+              "agent": "fund_manager",
+              "error": null
+            },
+            "T4": {
+              "status": "completed",
+              "agent": "risk",
+              "error": null
+            },
+            "T5": {
+              "status": "completed",
+              "agent": "fund_manager",
+              "error": null
+            },
+            "T6": {
+              "status": "completed",
+              "agent": "marketing",
+              "error": null
+            },
+            "T7": {
+              "status": "completed",
+              "agent": "risk",
+              "error": null
+            },
+            "T8": {
+              "status": "completed",
+              "agent": "fund_manager",
+              "error": null
+            },
+            "T9": {
+              "status": "completed",
+              "agent": "marketing",
+              "error": null
+            },
+            "T10": {
+              "status": "completed",
+              "agent": "risk",
+              "error": null
+            }
+          },
+          "error": null,
+          "artifact_files": {
+            "fund_manager": [
+              "assumptions_policy.md",
+              "investment_proposal.md"
+            ],
+            "research": [
+              "research_notes.md"
+            ],
+            "risk": [
+              "acceptance_review.md",
+              "final_signoff.md",
+              "risk_review.md"
+            ],
+            "marketing": [
+              "client_intro.md"
+            ]
+          }
+        },
+        "task_2": {
+          "goal": "Taking an end-of-2026 perspective, prepare an analytical presentation for our fund team on the future of the semiconductor industry. Deliver it as HTML slides that can be opened and presented slide by slide in a browser. Develop your judgments through research and explain the investment implications and key risks. Decide the research scope, content structure, and presentation design yourselves. If you need to clarify the audience, analytical focus, or other information, you can discuss it with me during the process.",
+          "status": "completed",
+          "execution_success": true,
+          "elapsed_seconds": 436.4,
+          "num_subtasks": 8,
+          "subtask_status": {
+            "t1": {
+              "status": "completed",
+              "agent": "research",
+              "error": null
+            },
+            "t2": {
+              "status": "completed",
+              "agent": "research",
+              "error": null
+            },
+            "t3": {
+              "status": "completed",
+              "agent": "research",
+              "error": null
+            },
+            "t4": {
+              "status": "completed",
+              "agent": "research",
+              "error": null
+            },
+            "t5": {
+              "status": "completed",
+              "agent": "research",
+              "error": null
+            },
+            "t6": {
+              "status": "completed",
+              "agent": "risk",
+              "error": null
+            },
+            "t7": {
+              "status": "completed",
+              "agent": "research",
+              "error": null
+            },
+            "t8": {
+              "status": "completed",
+              "agent": "risk",
+              "error": null
+            }
+          },
+          "error": null,
+          "artifact_files": {
+            "fund_manager": [
+              "assumptions_policy.md",
+              "investment_proposal.md"
+            ],
+            "research": [
+              "README.md",
+              "analysis.md",
+              "fix_log.md",
+              "research_notes.md",
+              "research_notes_demand.md",
+              "research_notes_investment.md",
+              "research_notes_supply.md",
+              "slide-01-title.png",
+              "slide-02-toc.png",
+              "slide-03-demand.png",
+              "slide-04-supply.png",
+              "slide-05-technology.png",
+              "slide-06-geopolitics.png",
+              "slide-07-implications.png",
+              "slide-08-risks.png",
+              "slide-09-conclusion.png",
+              "slide-09-counterviews.png",
+              "slide-10-datagaps.png",
+              "slide-11-conclusion.png",
+              "slide-nav-check.png",
+              "slide-overflow-check.png",
+              "slides.html"
+            ],
+            "risk": [
+              "acceptance_review.md",
+              "final_signoff.md",
+              "review-slide-01.png",
+              "review-slide-02-toc.png",
+              "review_final.md",
+              "risk_review.md",
+              "signoff-nav-check.png",
+              "signoff-slide-01.png",
+              "signoff-slide-02-toc.png",
+              "signoff.md",
+              "slides.html"
+            ],
+            "marketing": [
+              "client_intro.md"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

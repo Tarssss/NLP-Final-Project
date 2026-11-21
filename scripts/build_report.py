@@ -32,17 +32,17 @@ def main() -> None:
     pdfmetrics.registerFont(TTFont("BodyBold", str(bold), subfontIndex=0))
     pdfmetrics.registerFontFamily("Body", normal="Body", bold="BodyBold", italic="Body", boldItalic="BodyBold")
     styles = {
-        "body": ParagraphStyle("body", fontName="Body", fontSize=9.7, leading=16.2, spaceAfter=8,
+        "body": ParagraphStyle("body", fontName="Body", fontSize=10.8, leading=18.5, spaceAfter=10,
                                wordWrap="CJK", textColor=colors.HexColor("#243447")),
         "h1": ParagraphStyle("h1", fontName="BodyBold", fontSize=20, leading=29, spaceAfter=13,
                              textColor=colors.HexColor("#173C58"), wordWrap="CJK"),
-        "h2": ParagraphStyle("h2", fontName="BodyBold", fontSize=14, leading=21, spaceBefore=9, spaceAfter=9,
+        "h2": ParagraphStyle("h2", fontName="BodyBold", fontSize=15, leading=22, spaceBefore=9, spaceAfter=10,
                              textColor=colors.HexColor("#173C58"), keepWithNext=True, wordWrap="CJK"),
         "h3": ParagraphStyle("h3", fontName="BodyBold", fontSize=11, leading=17, spaceBefore=7, spaceAfter=6,
                              textColor=colors.HexColor("#196B79"), keepWithNext=True, wordWrap="CJK"),
         "code": ParagraphStyle("code", fontName="Courier", fontSize=8, leading=10.5,
                                backColor=colors.HexColor("#EFF4F6"), borderPadding=8, spaceAfter=12),
-        "cell": ParagraphStyle("cell", fontName="Body", fontSize=8.3, leading=13, wordWrap="CJK"),
+        "cell": ParagraphStyle("cell", fontName="Body", fontSize=9.1, leading=14.5, wordWrap="CJK"),
     }
 
     def inline(token):
@@ -109,13 +109,13 @@ def main() -> None:
         canvas.setFont("Body", 8)
         canvas.setFillColor(colors.HexColor("#5B7180"))
         canvas.drawString(54, height - 31, "NLP FINAL PROJECT / 实现与验证")
-        canvas.drawString(54, 30, "2026-11-11  |  离线工程验证；未报告真实模型成绩")
+        canvas.drawString(54, 30, "v1.4  |  2026-11-19  |  Mid_Test 协作系统实验")
         canvas.drawRightString(width - 54, 30, str(doc.page))
 
     target = ROOT / "output/pdf/Project_Report_zh.pdf"
     target.parent.mkdir(parents=True, exist_ok=True)
     doc = SimpleDocTemplate(str(target), pagesize=A4, leftMargin=54, rightMargin=54,
-                            topMargin=54, bottomMargin=48, title="基于任务依赖图与检索记忆的多 Agent 协作系统",
+                            topMargin=54, bottomMargin=48, title="多智能体协作系统的六项任务与验证",
                             author="", subject="NLP Final Project implementation and validation")
     doc.build(story, onFirstPage=decorate, onLaterPages=decorate)
     print(target)

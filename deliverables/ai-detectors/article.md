@@ -1,0 +1,19 @@
+# AI detector scores are not a verdict on a student's authorship
+
+*Evidence review: 19 November 2026*
+
+The claim that AI-writing detectors can reliably determine whether a university student's assignment was written by AI is not established by the evidence reviewed here. Two original studies from 2023 found substantial problems in the tools and texts they tested. Their findings support caution about treating a score as conclusive proof, while leaving the performance of current products on specific assignments unresolved.
+
+The distinction matters because a detector can make two different mistakes. A false positive labels human writing as AI-generated; a false negative misses AI-generated writing. A low rate of one error does not guarantee a low rate of the other. Whether a tool is useful for screening is also a different question from whether it can settle an individual misconduct allegation.
+
+In a study published in Patterns, Liang and colleagues tested seven detectors on 91 human-written TOEFL essays and 88 essays by US eighth-grade students. Across the seven tools, the mean false-positive rate for the TOEFL essays was 61.3%, while performance on the US student sample was much better. That is a result for these particular samples and historical tools—not a claim that every detector falsely flags 61.3% of university work. The groups also differ in more than language background, and neither sample represents the full range of university assignments. [Liang et al., 2023](https://doi.org/10.1016/j.patter.2023.100779)
+
+A separate study by Weber-Wulff and colleagues tested 14 systems against 54 cases with known origins, conducting 756 tests. The tools included 12 publicly accessible systems and two commercial products; testing took place in March–May 2023. The researchers found both false positives and false negatives, with performance differing among systems. Editing and paraphrasing made detection more difficult. Their conclusion was that the systems they tested were unsuitable as evidence of academic misconduct. [Weber-Wulff et al., 2023](https://doi.org/10.1007/s40979-023-00146-z); [original paper in the authors’ institutional repository](https://eprints.whiterose.ac.uk/id/eprint/207396/1/s40979-023-00146-z.pdf)
+
+That study also sets important limits on what readers can infer. It covered English texts and a limited document set. It did not systematically examine repeatability. It also did not test the iterative human–AI collaboration that can occur during student writing. Its results cannot establish the accuracy of a particular detector version in November 2026.
+
+Taken together, these studies challenge a blanket promise of reliable authorship determination. They do not show that every current tool performs identically, that a detector can never improve, or that every flagged student wrote without AI. A current product would need evidence tied to its version, decision threshold and intended kinds of assignments, including both error rates and performance across relevant student groups.
+
+For students, keeping drafts, notes and a record of permitted AI assistance can help explain how an assignment developed. For educators, a detector score should prompt careful review and conversation rather than act as a verdict by itself. Any assessment still needs to follow the course's stated rules: identifying possible AI involvement and deciding whether a student breached those rules are separate judgments.
+
+This fact-check reviewed the original published studies. It did not run a new detector experiment or measure today's products. Its conclusion is therefore bounded: the broad claim is unsupported by the evidence examined, and a score alone should not be treated as conclusive proof of authorship.
