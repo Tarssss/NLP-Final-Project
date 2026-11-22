@@ -94,16 +94,28 @@ class TaskPlanner(Agent):
             "逐条对照编号并同步修订全部相关文档，禁止以『不在写入范围』为由拒修——"
             "文件不在你工作区时用 shared_read 核对；有 canonical_revision 时提出修订，再显式安排"
             "原文件所有者 apply，只有应用到正本之后才能安排独立复验；没有该工具则把修复派回所有者。"
+            "（4b）修订应用必须落成显式子任务：凡评审/测试任务可能产生 canonical_revision 提案，"
+            "其后必须紧跟一个『所有者应用修订』子任务（依赖该评审任务，分派给被修文件的所有者角色），"
+            "其 description 指示：先 canonical_revision list 清点全部提案，read 逐条审阅，"
+            "凡必改级提案逐一 apply 到正本并记录前后哈希；apply 后才允许下游复验。"
+            "『条件签发』任务的 description 必须包含机械清点步骤：canonical_revision list 确认"
+            "无未应用提案、逐条核对验收评审编号项已应用到正本；存在未决必改项时签发状态只能是"
+            "rejected 或 conditional 并列出清单，禁止 approved。"
             "复验与导入必须传入刚审核过的完整 expected_sha256，失配按工具给出的重读调用取当前正本并重审。"
             "条件签发必须如实区分 approved、conditional、rejected；残留必改项不得报告完全通过或已发布。"
             "（5）涉及 UI/网页交付的任务，description 中要求用 browser_check 做真实渲染验证并产出截图存证。"
+            "（6）不同故事/主题不得共用同一正本文件：每个独立交付主题使用独立命名的正本文件，"
+            "防止多主题互相覆盖。"
         )
         if max_tasks >= 4:
             system += (
                 f"\n本次硬预算为 {max_tasks} 个子任务。复杂交付至少为终轮验收评审、所有者修复、"
                 "独立复验、条件签发预留 4 个节点，并使其依次依赖。优先合并早期研究或文档任务，"
                 "不能把预算全花在初稿与重复审阅后再省略终轮修复；多所有者修复需要额外节点时从前期预算中预留。"
-                "简单单步问题无需人为填满预算。"
+                "复合目标覆盖纪律：只要目标包含两类以上交付（如『方案+说明』『研究+实现+测试』"
+                "『正文+多渠道文案』），计划必须为每个交付阶段分别安排子任务，并让研究、生产、"
+                "评审、面向用户交付的承担角色各司其职；只有目标本身确实是单一动作时才允许极简计划，"
+                "且必须在该子任务 description 中写明『目标为单一动作』的判定理由。"
             )
         else:
             system += (
@@ -134,6 +146,13 @@ class TaskPlanner(Agent):
                 raise ClarificationRequired(str(data["clarification"]))
             try:
                 tasks = validate_tasks(data, max_tasks=max_tasks)
+                if (len(self.worker_specs) >= 3 and len(tasks) == 1
+                        and "目标为单一动作" not in tasks[0]["description"]):
+                    raise ValueError(
+                        "多角色团队（%d 个 Worker）只规划了 1 个子任务：复合目标必须为研究/生产/"
+                        "评审/面向用户交付等阶段分别安排子任务；单一动作须在 description 中说明"
+                        "『目标为单一动作』的判定理由" % len(self.worker_specs)
+                    )
             except ValueError as exc:
                 last_error = exc
                 continue
