@@ -1,1 +1,0 @@
-{"content": "", "tool_calls": [{"id": "call_0", "type": "function", "function": {"name": "shared_read", "arguments": "{\"mode\": \"read\", \"agent\": \"lead\", \"path\": \"scope.md\", \"expected_sha256\": \"dbba8e702b2d392d73f892e020ab2d72cbfc16524dc7307f4c458ff14d7e3a4d\"}"}}]}

@@ -1,1 +1,0 @@
-{"content":"The catalogue identifies a live-only HKUST original; metadata alone is not evidence. I will retrieve its body.","tool_calls":[{"id":"call_n2_fetch","type":"function","function":{"name":"primary_source","arguments":"{\"mode\":\"fetch\",\"source_id\":\"hkust-unitree-2026-mou\",\"line_count\":100}"}}]}

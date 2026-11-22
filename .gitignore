@@ -15,3 +15,7 @@ tmp/
 build/
 dist/
 
+
+# Agent run artifacts and generated deliverables stay out of the repo
+results/
+deliverables/
