@@ -40,29 +40,6 @@ completeness 7→8；引用来源 4 → **15 个**（primary_source 22 次调用
 不可定位——剩余扣分为外部站点可达性限制（官网 404/SCMP 403）与协议限制（无澄清提问）。
 stale 治理由单测机械验证；本轮 canonical_revision 2 次调用无堆积。
 
-## v1.5（2026-11-21 追加六）——验收诊断可见性 + 验收规则纪律（并行批次 r1/r2 教训）
-
-**问题**（results/v15-par-review/ZCODE_REVIEW_PARALLEL.md）：并行三轮中 S1 场景两轮死于
-planner 自产的 file_exists 类验收规则——r2 的条件签发连续 3 次 "Acceptance check failed"
-盲重试（文件已写但路径不匹配，agent 看不到检查器在找哪里）；r1 的验收规则发明了任务
-未要求的 zip 交付且承担角色无 python 工具，必败。
-
-**修复**：
-1. **evaluator 文件类验收失败诊断**（evaluator.py）：失败时返回 checked_path（检查的
-   绝对路径）、workspace_root、workspace_entries（工作区现有文件清单，上限 20）；
-   异常路径同样附带。summarize 的 reason 并入失败项诊断——重试提示是 agent 唯一的
-   信息源，诊断必须随 reason 可见。
-2. **planner（8）验收规则纪律**：文件类验收规则的 path 相对执行者工作目录（禁止叠加
-   所有者前缀造成双重路径）；验收规则必须源自任务原文，不得发明未要求的交付形式（zip）；
-   验收形式必须与承担角色的工具集匹配；失败时依据 evaluator 诊断自纠路径而非盲目重试。
-
-**测试**：新增 test_acceptance_diagnostics.py（6 项：checked_path/entries/reason 携带、
-路径越界、planner 提示断言）。单测 134 → 140，139 过（唯一失败为已知 Windows 用例）。
-
-**实测**（results/v15-s1t2-diag，S1-T2——并行 r2 死于盲重试的同一任务）：一次连续完成
-8/10（r2 为 4），本轮无失败的 file_exists 检查（诊断机制未触发即首跑通过；
-诊断可见性由单测覆盖）。
-
 **评审 5 个方向全部收口**：#1 签发对象校验（S3-T2 5→7）、#2 打包后终检（S1-T1 8→9，
 collaboration 10）、#3 修复方向仲裁（双路线扣分清零）、#4 stale 治理（单测机械验证）、
 #5 来源扩量（S2-T2 7→8）。
@@ -208,27 +185,77 @@ CONDITIONAL 记录、deliverables 中的修订哈希），但存在两个采纳�
 ② 签发任务强制清点未 apply 的 canonical_revision 提案与未同步正本（可做成签发工具的
 机械检查）；③ 一个故事一个正本文件，防止共用文件冲突。
 
-## ZCode 串行批次独立评审补充（2026-11-21/22，results/v15-ser-review/ZCODE_REVIEW_SERIAL.md）
+---
 
-串行三轮（同条件、无并行干扰）独立评审完成：**17/18 完成（94.4%），ZCode 评审均分 8.5**
-（ser-r1 7.8 / ser-r2 8.7 / ser-r3 **9**）。要点：
+# v1.6 · 2026-11-22 —— 沙箱环境 + 安全授权收口
 
-1. **独立确认追加六的必要性**：同签名失败（Acceptance check failed 盲重试）在串行轮复发
-   ——ser-r1 t7 ×3 + t8 ×3（file_exists: fix_report_dev.md 与实际产出文件名不匹配）。
-   追加六的 evaluator 诊断可见性修复正中根因；补充细化：**description 中也必须复述
-   期望产出文件名**（仅靠失败诊断是事后补救，事前告知成本为零）。
-2. **S3-T1 验收质量标杆**（ser-r3）：验收报告做到缺陷复算找根因——压力情景公式实算
-   −44.75% 与文中 −39.75% 不符，定位系数 0.75 应为 0.65，按"最小改动、零下游连带"
-   修复；"数字契约"核对 15 组数字、"结论契约"核对 intro 加总、"方向唯一性"明确。
-   该验收方法论建议作为评审类任务的技能范本。
-3. **S3-T1 三轮配置全部合规**：ser-r1 30+20+15+30+5=100（UCITS 税务优化）、
-   ser-r2 70/30 Balanced + A7 容忍度对账（−26.19% 超客户 ≈20% 容忍，如实标注）、
-   ser-r3 双档位（Base 69/11/20、Conservative 40/20/40，各档加总 100）。
-4. **S2-T2 正本分文件已生效**：fact_check_article.md 与 main_report.md 分离，
-   上轮共用正本冲突未复发。
-5. **并行 vs 串行对照**：并行 16/18（89%）vs 串行 17/18（94%）——并行干扰存在
-   （网关 504 ×1）但非决定性；两批次的失败根因同源（验收可见性），追加六后预期
-   完成率进一步提升。
+**动机**：ZCode 安全审查确认三个真实缺陷（默认工具附加破坏白名单语义 / shared_read 跨工作区
+无授权范围 / browser_check 任意 file://+http URL=本地文件读取+网络访问原语），并决定构建
+沙箱执行环境。
 
-本节为 ZCode 独立评审的串行批次结论；追加一~六的实测证据（v15-*-fix/-arb/-diag）
-与本评审互为印证。
+## 1. 沙箱执行环境（python_interpreter 默认 docker）
+
+- 启用既有 docker 模式骨架（colima + python:3.11-slim），断网（--network none）、非 root、
+  --cap-drop ALL、no-new-privileges、只读根 FS、内存/CPU/进程限额、容器用户=宿主 uid/gid
+  （文件归属与宿主一致，实测可覆盖无权限交错）。
+- **实测验证**（results/sandbox-test）：容器内写文件→宿主可见可覆盖 ✓、断网 ✓、跨调用
+  持久（挂载）✓、仅标准库 ✓、宿主其他路径在容器内不可见/不可写 ✓。
+- 代价（如实）：容器内仅标准库；无法对外提供端口；每次执行独立一次性容器。
+- `--python-mode local|docker` 可切换（default.yaml 与 driver 默认 docker）。
+
+## 2. 白名单权威化（修问题 1）
+
+删除 5 处默认追加与 canonical_revision 条件自动挂载——**agents 的 `tools:` 列表成为唯一
+授权来源**，shared_read/browser_check/ask_user/file_import/signoff/canonical_revision 全部
+改为显式声明。生成器豁免逻辑删除（allowed_tools 天然为边界）。
+
+## 3. 跨工作区授权范围（修问题 2）
+
+`shared_read`/`file_import` 挂载时必须声明 `shared_read_grants`/`file_import_grants`
+（非空团队名单，未声明=配置错误）；工具层 `allowed_owners` 强制执行（空=不限制由配置
+兜底）。driver 按角色职能显式授权：评审/整合/签发类角色获团队读，纯生产角色仅授予
+必须依赖的上游（如 dev→[lead]）。工具层默认宽松、配置层强制，分层清晰。
+
+## 4. browser_check URL 策略（修问题 3）
+
+- `file://` 仅限**自己工作区内**的文件（绝对路径包含检查，越界拒绝）；
+- `http(s)` 仅限 allow_hosts 白名单（默认回环 127.0.0.1/localhost）；
+- 其余协议拒绝。任意本地文件读取与任意网络访问通道关闭。
+
+## 5. 配套同步
+
+- `configs/default.yaml` 与 driver：按角色显式声明工具与授权范围；
+  `python_mode: docker` 默认。
+- `runtime-environment-facts` 技能新增 docker 沙箱约束（断网/仅标准库/无法对外提供端口/
+  单次执行容器——HTTP 验证用容器内回环自测、UI 用 file:// 渲染）。
+- 单测 135 个，134 过（唯一失败为已知 Windows 平台用例）；新增 URL 策略/授权范围/
+  挂载边界测试。
+- **docker 模式实测**（results/v16-s1t1-docker）：S1-T1 完成，python 全部 25 次调用
+  execution_mode=docker，包内 vs 正本哈希完全一致（server.py/index.html/schema.sql 四副本
+  同哈希），judge 8/10（本地模式 9，honesty 10）——沙箱约束下的诚实结果。
+
+## 已知代价（如实）
+
+- 容器内仅标准库（第三方库需自建镜像）；
+- 断网导致"浏览器↔服务端在线点击流"无法执行（QA 用容器内 urllib 自测 + file:// 渲染替代）；
+- release 无 python 工具时 zip 打包不可用（目录形式交付，或显式为 release 加
+  python_interpreter）。
+## ZCode 串行批次独立评审（2026-11-22，results/v16-ser-review/ZCODE_REVIEW_V16_SERIAL.md）
+
+串行三轮（温度 0、32k，v1.5 串行链结束后自动接棒）：**16/18 完成（89%），ZCode 评审均分 7.9**
+（ser-r1 8.4 / ser-r2 8.4 / ser-r3 7.0）。
+
+**要点**：
+1. **signoff 工具全面生效**：三个 run 的签发记录全部带逐项核对表（对象+SHA-256）；
+   r1/S3-T2 产出首个 approved 记录；r3/S3-T1 出现 **rejected**（对无法核验的对象诚实拒绝）。
+2. **S3-T1 配置三轮全部合规**：r1 32+10+8+12+6+2+2+1+2+20+5=100 ✓（每行带约束引用）、
+   r2 合计 100% ✓ 且假设全部标注"假设（未确认）"、r3 权重合计 100.0% 显式声明 ✓。
+3. **新定位的 harness 缺陷（v1.7 第一优先）：验收路径约定不一致（已复现）**——
+   任务描述引入 `/workspace/<owner>/<path>` 正本路径约定后，planner 把该约定写进
+   acceptance 规则，而 evaluator 按相对路径解析 → `/workspace/...` 触发越界检查失败。
+   实证：r3/S1-T1 t12 签发任务 3 次失败（agent 的 15/15 机械核对全部有效但验收永不过），
+   同一文件用 `release/signoff_record.md` 即通过。修复：evaluator 对 `/workspace/` 前缀
+   做规范化重试，或 planner 统一相对路径约定。
+4. r3/S3-T2 的 T5 失败为工具循环失败 + 504（串行轮也偶发网关超时），连锁 blocked。
+
+详细评审见 [ZCODE_REVIEW_V16_SERIAL.md](results/v16-ser-review/ZCODE_REVIEW_V16_SERIAL.md)。
