@@ -97,10 +97,14 @@ class PythonInterpreter(Tool):
         self.workspace.mkdir(parents=True, exist_ok=True)
         container = f"nlp-agent-{uuid.uuid4().hex}"
         if self.execution_mode == "docker":
+            # 以宿主用户身份运行（非 root、cap-drop ALL）：容器内写入与宿主
+            # file_tool 的文件归属一致，避免跨 uid 的权限交错。
+            uid = os.getuid() if hasattr(os, "getuid") else 0
+            gid = os.getgid() if hasattr(os, "getgid") else 0
             command = ["docker", "run", "--rm", "--pull", "never", "--name", container,
                        "--network", "none", "--memory", "256m", "--cpus", "1", "--pids-limit", "64",
                        "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
-                       "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m", "--user", "65534:65534",
+                       "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m", "--user", f"{uid}:{gid}",
                        "--volume", f"{self.workspace.resolve()}:/workspace:rw", "--workdir", "/workspace",
                        self.docker_image, "python", "-I", "-X", "utf8", "-c", code]
         else:
