@@ -73,25 +73,38 @@ class SharedReadToolTest(unittest.TestCase):
 
 
 class SharedReadMountPolicyTest(unittest.TestCase):
-    def test_workers_get_it_manager_and_opt_out_do_not(self) -> None:
+    """白名单权威语义：tools 列表即最终工具集；跨工作区工具须显式声明授权范围。"""
+
+    def test_explicit_declaration_grants_and_manager_boundary(self) -> None:
         from evoagentx.config import Config
 
         with tempfile.TemporaryDirectory() as tmp:
             cfg = Config(llm_config={"llm_type": "MockLLM"}, runtime_dir=str(Path(tmp) / "rt"),
                          agents=[{"name": "manager", "role": "manager", "tools": []},
-                                 {"name": "worker", "role": "coder", "capabilities": ["coding"]},
-                                 {"name": "generated", "role": "coder", "capabilities": ["coding"],
-                                  "shared_read": False, "browser_check": False, "file_import": False, "signoff": False}])
+                                 {"name": "reviewer", "role": "qa", "capabilities": ["testing"],
+                                  "tools": ["file_tool", "shared_read", "signoff", "browser_check"],
+                                  "shared_read_grants": ["producer"]},
+                                 {"name": "producer", "role": "coder", "capabilities": ["coding"],
+                                  "tools": ["file_tool", "python_interpreter"]}])
             by_name = {agent.name: agent for agent in cfg.build_agents()}
             self.assertEqual([t.name for t in by_name["manager"].tools], [])
-            self.assertIn("shared_read", [t.name for t in by_name["worker"].tools])
-            self.assertIn("browser_check", [t.name for t in by_name["worker"].tools])
-            self.assertIn("file_import", [t.name for t in by_name["worker"].tools])
-            self.assertIn("signoff", [t.name for t in by_name["worker"].tools])
-            self.assertNotIn("shared_read", [t.name for t in by_name["generated"].tools])
-            self.assertNotIn("browser_check", [t.name for t in by_name["generated"].tools])
-            self.assertNotIn("file_import", [t.name for t in by_name["generated"].tools])
-            self.assertNotIn("signoff", [t.name for t in by_name["generated"].tools])
+            self.assertIn("shared_read", [t.name for t in by_name["reviewer"].tools])
+            self.assertIn("signoff", [t.name for t in by_name["reviewer"].tools])
+            reviewer = next(t for t in by_name["reviewer"].tools if t.name == "shared_read")
+            self.assertEqual(reviewer.allowed_owners, ["producer"])
+            self.assertNotIn("shared_read", [t.name for t in by_name["producer"].tools])
+            self.assertNotIn("signoff", [t.name for t in by_name["producer"].tools])
+
+    def test_shared_read_without_grants_is_a_config_error(self) -> None:
+        from evoagentx.config import Config
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = Config(llm_config={"llm_type": "MockLLM"}, runtime_dir=str(Path(tmp) / "rt"),
+                         agents=[{"name": "worker", "role": "qa", "capabilities": ["testing"],
+                                  "tools": ["file_tool", "shared_read"]}])
+            with self.assertRaises(ValueError) as ctx:
+                cfg.build_agents()
+            self.assertIn("shared_read_grants", str(ctx.exception))
 
 
 class BrowserCheckToolTest(unittest.TestCase):

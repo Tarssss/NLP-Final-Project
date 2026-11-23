@@ -6,6 +6,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from pydantic import Field
+
 from .tool import Tool
 from .artifact_integrity import expected_digest, mismatch_result, read_snapshot, resolve_agent_root
 from ..utils.workspace import AgentWorkspace
@@ -29,9 +31,15 @@ class FileImportTool(Tool):
     required: list[str] | None = ["agent", "path", "dest"]
     workspace: Path = Path("workspaces/default")
     workspaces_root: Path = Path("workspaces")
+    # 授权范围：非空清单 = 仅允许从清单内所有者导入；空 = 不限制（工具层默认宽松）。
+    # 策略在 config 层强制：file_import 挂载时必须显式声明授权范围（file_import_grants）。
+    allowed_owners: list[str] = Field(default_factory=list)
 
     def run(self, **kwargs: Any) -> Any:
         agent, src_rel, dest_rel = kwargs["agent"], kwargs["path"], kwargs["dest"]
+        if self.allowed_owners and agent not in self.allowed_owners:
+            raise ValueError(f"源 Agent 不在 file_import 授权范围内: {agent}"
+                             f"（授权: {self.allowed_owners}）")
         expected = expected_digest(kwargs.get("expected_sha256"))
         src_root = resolve_agent_root(self.workspaces_root, agent)
         source = AgentWorkspace(root=src_root).resolve(src_rel)

@@ -4,6 +4,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from pydantic import Field
+
 from .tool import Tool
 from .artifact_integrity import expected_digest, mismatch_result, read_snapshot, resolve_agent_root
 from ..core.exception import WorkspaceViolation
@@ -26,6 +28,15 @@ class SharedReadTool(Tool):
     }
     required: list[str] | None = ["mode"]
     workspaces_root: Path = Path("workspaces")
+    # 授权范围：非空清单 = 仅允许读取清单内所有者；空 = 不限制（工具层默认宽松）。
+    # 策略在 config 层强制：shared_read 挂载时必须显式声明授权范围（shared_read_grants）。
+    allowed_owners: list[str] = Field(default_factory=list)
+
+    def _authorize(self, agent: str) -> str:
+        if self.allowed_owners and agent not in self.allowed_owners:
+            raise ValueError(f"源 Agent 不在 shared_read 授权范围内: {agent}"
+                             f"（授权: {self.allowed_owners}）")
+        return agent
 
     def run(self, **kwargs: Any) -> Any:
         mode = kwargs.get("mode", "list")
@@ -37,7 +48,8 @@ class SharedReadTool(Tool):
             agent, path = kwargs.get("agent", ""), kwargs.get("path", "")
             if not agent or not path:
                 raise ValueError("read 模式需要 agent 与 path")
-            return self._read(agent, path, expected_digest(kwargs.get("expected_sha256")))
+            return self._read(self._authorize(agent), path,
+                              expected_digest(kwargs.get("expected_sha256")))
         raise ValueError(f"未知模式: {mode}（仅支持 list/read，无写入）")
 
     def _list(self, agent: str | None) -> dict[str, Any]:
@@ -46,16 +58,20 @@ class SharedReadTool(Tool):
         if not root.is_dir() and agent is None:
             return {"agents": listing, "note": "尚无任何工作区"}
         if agent is not None:
-            targets = [(agent, resolve_agent_root(root, agent))]
+            targets = [(agent, resolve_agent_root(root, self._authorize(agent)))]
         else:
+            if self.allowed_owners:
+                names = sorted(self.allowed_owners)
+            else:
+                names = [c.name for c in sorted(root.iterdir()) if c.is_dir()]
             targets = []
-            for child in sorted(root.iterdir()):
-                if not child.is_dir():
+            for name in names:
+                if not (root / name).is_dir():
                     continue
                 try:
-                    targets.append((child.name, resolve_agent_root(root, child.name)))
+                    targets.append((name, resolve_agent_root(root, name)))
                 except WorkspaceViolation:
-                    continue
+                    continue  # 符号链接/越界工作区不列入清单
         for name, source_root in targets:
             listing[name] = sorted(
                 p.relative_to(source_root).as_posix() for p in source_root.rglob("*")
