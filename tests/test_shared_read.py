@@ -81,15 +81,17 @@ class SharedReadMountPolicyTest(unittest.TestCase):
                          agents=[{"name": "manager", "role": "manager", "tools": []},
                                  {"name": "worker", "role": "coder", "capabilities": ["coding"]},
                                  {"name": "generated", "role": "coder", "capabilities": ["coding"],
-                                  "shared_read": False, "browser_check": False, "file_import": False}])
+                                  "shared_read": False, "browser_check": False, "file_import": False, "signoff": False}])
             by_name = {agent.name: agent for agent in cfg.build_agents()}
             self.assertEqual([t.name for t in by_name["manager"].tools], [])
             self.assertIn("shared_read", [t.name for t in by_name["worker"].tools])
             self.assertIn("browser_check", [t.name for t in by_name["worker"].tools])
             self.assertIn("file_import", [t.name for t in by_name["worker"].tools])
+            self.assertIn("signoff", [t.name for t in by_name["worker"].tools])
             self.assertNotIn("shared_read", [t.name for t in by_name["generated"].tools])
             self.assertNotIn("browser_check", [t.name for t in by_name["generated"].tools])
             self.assertNotIn("file_import", [t.name for t in by_name["generated"].tools])
+            self.assertNotIn("signoff", [t.name for t in by_name["generated"].tools])
 
 
 class BrowserCheckToolTest(unittest.TestCase):

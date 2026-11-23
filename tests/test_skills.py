@@ -38,7 +38,7 @@ class SkillLibraryTest(unittest.TestCase):
                     "release-packaging", "newsroom-pipeline", "investment-analysis-pipeline",
                     "requirements-confirmation-discipline", "api-contract-test-discipline",
                     "canonical-copy-verification", "runtime-environment-facts",
-                    "canonical-revision-routing"}
+                    "canonical-revision-routing", "signoff-discipline"}
         self.assertEqual(names, expected)
         # README.md 是编写指南，不算技能
         self.assertNotIn("README", names)

@@ -41,6 +41,25 @@ class CanonicalRevisionTest(unittest.TestCase):
         args.update(overrides)
         return self.qa(**args)
 
+    def test_apply_supersedes_other_pending_proposals_for_same_path(self):
+        """apply 成功后同 owner+path 的其余 pending 提案自动 superseded，不同 path 不受影响。"""
+        first = self.propose(old="return 41", new="return 42", reason="fix A")
+        second = self.propose(old="return 41", new="return 43", reason="fix B (conflicting)")
+        self.assertTrue(first.success and second.success)
+        (self.root / "dev" / "notes.md").write_bytes(b"notes\n")
+        notes_digest = hashlib.sha256((self.root / "dev" / "notes.md").read_bytes()).hexdigest()
+        other = self.propose(path="notes.md", expected_sha256=notes_digest,
+                             old="notes", new="notes v2", reason="unrelated path")
+        self.assertTrue(other.success, other.error)
+        applied = self.dev(mode="apply", revision_id=first.result["revision_id"])
+        self.assertTrue(applied.success, applied.error)
+        self.assertEqual(applied.result["superseded_pending"], [second.result["revision_id"]])
+        self.assertEqual(self.dev(mode="read", revision_id=second.result["revision_id"]).result["status"],
+                         "superseded")
+        self.assertEqual(
+            self.dev(mode="read", revision_id=other.result["revision_id"]).result["status"],
+            "pending")  # 不同 path 的提案不受影响
+
     def test_proposal_is_non_mutating_and_only_owner_can_apply(self):
         proposal = self.propose()
         self.assertTrue(proposal.success, proposal.error)
@@ -164,7 +183,8 @@ class CanonicalRevisionMountTest(unittest.TestCase):
                                  {"name": "worker", "role": "dev", "tools": ["file_tool"]},
                                  {"name": "generated", "role": "dev", "tools": ["file_tool"],
                                   "shared_read": False, "browser_check": False,
-                                  "file_import": False, "ask_user": False},
+                                  "file_import": False, "ask_user": False,
+                                  "signoff": False},
                                  {"name": "optout", "role": "dev", "tools": ["file_tool"],
                                   "canonical_revision": False}])
             by_name = {a.name: a for a in cfg.build_agents()}

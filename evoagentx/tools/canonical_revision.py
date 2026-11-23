@@ -310,4 +310,26 @@ class CanonicalRevisionTool(Tool):
                           before_sha256=record["expected_sha256"],
                           after_sha256=record["proposed_sha256"])
             _save(self._record_path(revision_id), record)
-        return {k: v for k, v in record.items() if k not in {"old", "new"}}
+            superseded = self._supersede_stale(record["owner"], relative, revision_id)
+        result = {k: v for k, v in record.items() if k not in {"old", "new"}}
+        result["superseded_pending"] = superseded
+        return result
+
+    def _supersede_stale(self, owner: str, relative: str, applied_id: str) -> list[str]:
+        """apply 成功后，同 owner+path 的其余 pending 提案一律标记 superseded。
+
+        机械规则（防 stale 提案堆积）：正本内容已变更，针对旧 expected_sha256 的其余
+        pending 提案不再可盲目应用；所有者需针对新正本重新提出修订（实测教训：同文件
+        多条提案共享 expected_sha256，apply 一个后其余全部 stale，4 条旧提案堆积到签发）。
+        """
+        superseded = []
+        for path in sorted(self._records_dir().glob("*.json")):
+            record = self._read_record(path.stem)
+            if (record["revision_id"] != applied_id and record["owner"] == owner
+                    and record["path"] == relative and record["status"] == "pending"):
+                record["status"] = "superseded"
+                record["superseded_by"] = applied_id
+                record["superseded_at"] = _now()
+                _save(self._record_path(record["revision_id"]), record)
+                superseded.append(record["revision_id"])
+        return superseded

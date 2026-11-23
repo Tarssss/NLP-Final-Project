@@ -24,6 +24,7 @@ from .tools.canonical_revision import (
 from .tools.git_tool import GitTool
 from .tools.interpreter_python import PythonInterpreter
 from .tools.search_base import SearchTool
+from .tools.signoff import SignoffTool
 from .tools.primary_source import PrimarySourceTool
 from .tools.shared_read import SharedReadTool
 from .utils.env import load_dotenv
@@ -114,6 +115,10 @@ class Config(BaseConfig):
                 tools.append(RevisionAwareFileImportTool(
                     workspace=workspace.root, workspaces_root=runtime / "workspaces",
                     revision_store=revision_store))
+            # 签发：机械核对交付物清单（对象失配禁止 approved），记录写入自己目录。
+            if agent_role != "manager" and spec.get("signoff", True):
+                tools.append(SignoffTool(agent_name=name, workspace=workspace.root,
+                                         workspaces_root=runtime / "workspaces"))
             # Revisions stay owner-applied. Match shared_read's opt-out so
             # generated agents never gain tools beyond their explicit whitelist.
             if (agent_role != "manager" and "file_tool" in tool_names

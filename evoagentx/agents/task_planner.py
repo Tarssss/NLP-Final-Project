@@ -90,7 +90,13 @@ class TaskPlanner(Agent):
             "（4）最终验收评审不得与签发合并，也不得是最后一个子任务：其后必须跟随"
             "『终审缺陷修复』（依赖验收评审）、『独立复验』（依赖修复）与『条件签发』（依赖复验）；"
             "验收评审的 description 要求逐条编号输出必改项（含文档与实现一致性问题，无则写 0 条）；"
+            "**每条必改项必须裁决唯一修复路线**——三选一：补实现（改实现迁就规格）/ 登记偏差"
+            "（改规格迁就实现）/ 范围降级（从规格移除），写明裁决理由与路线所有者；"
+            "同一必改项禁止两条路线并存，也禁止按文件所有权把同一条必改项拆给多个角色各执行一条路线——"
+            "跨文档契约类必改项（如规格↔实现不一致）的路由必须全局一致（实测教训：dev 走补实现、"
+            "lead 走登记偏差，两条方向相反的修复同时 apply，规格与实现再次矛盾）。"
             "修复任务必须分派给**缺陷文件的所有者角色**（文件在谁的工作区就由谁修），"
+            "description 必须引用验收评审裁决的路线与编号，"
             "逐条对照编号并同步修订全部相关文档，禁止以『不在写入范围』为由拒修——"
             "文件不在你工作区时用 shared_read 核对；有 canonical_revision 时提出修订，再显式安排"
             "原文件所有者 apply，只有应用到正本之后才能安排独立复验；没有该工具则把修复派回所有者。"
@@ -98,14 +104,37 @@ class TaskPlanner(Agent):
             "其后必须紧跟一个『所有者应用修订』子任务（依赖该评审任务，分派给被修文件的所有者角色），"
             "其 description 指示：先 canonical_revision list 清点全部提案，read 逐条审阅，"
             "凡必改级提案逐一 apply 到正本并记录前后哈希；apply 后才允许下游复验。"
-            "『条件签发』任务的 description 必须包含机械清点步骤：canonical_revision list 确认"
+            "『条件签发』任务的 description 必须包含："
+            "（a）**本任务交付物清单**——逐项列出 owner、正本路径与用途（依据各前序任务的产出声明），"
+            "并要求签发者用 signoff 工具对该清单逐项核对哈希后出具记录（写入如 signoff_record.md），"
+            "签发记录中不得出现清单外的签发对象；禁止把签发任务做成修复任务——遗留缺陷如实登记"
+            "进签发状态，而不是顺手代修。"
+            "（b）机械清点步骤：canonical_revision list 确认"
             "无未应用提案、逐条核对验收评审编号项已应用到正本；存在未决必改项时签发状态只能是"
             "rejected 或 conditional 并列出清单，禁止 approved。"
+            "（c）该签发任务的 acceptance 数组必须包含文件存在性规则"
+            '{"type":"file_exists","path":"<签发记录路径>"}，使签发记录缺失时任务失败重试；'
+            "不得省略该规则。"
             "复验与导入必须传入刚审核过的完整 expected_sha256，失配按工具给出的重读调用取当前正本并重审。"
             "条件签发必须如实区分 approved、conditional、rejected；残留必改项不得报告完全通过或已发布。"
             "（5）涉及 UI/网页交付的任务，description 中要求用 browser_check 做真实渲染验证并产出截图存证。"
             "（6）不同故事/主题不得共用同一正本文件：每个独立交付主题使用独立命名的正本文件，"
-            "防止多主题互相覆盖。"
+            "防止多主题互相覆盖（实测中两个故事共用 main_report.md 导致签发混乱）。"
+            "（7）打包/发布任务的 description 必须内嵌**包内文件清单**——逐项列出"
+            "所有者 owner、正本路径与包内副本路径 local_path；若打包早于终审修复链，"
+            "其后必须紧跟一个『包内容终检与重导』子任务（依赖独立复验/所有者修复），"
+            "description 指示：用 signoff 工具对清单逐项核对三方哈希一致"
+            "（导入时哈希 = 所有者正本当前哈希 = 包内副本哈希），"
+            "失配即重新 file_import 该文件并对更新后的正本复跑关键验证——"
+            "实测中打包早于修复导致包内 UI 为旧版，用户拿到未修复的交付物。"
+            "（8）验收规则纪律（实测教训：自产的 file_exists 规则路径与写路径不匹配，"
+            "agent 三次盲重试失败；还曾发明任务未要求的 zip 验收导致必败）："
+            "文件类验收规则的 path 相对**执行该子任务的 Agent 工作目录**，"
+            "不得叠加所有者前缀造成双重路径；"
+            "验收规则必须源自任务原文的要求，不得发明任务未要求的交付形式（如 zip 压缩包）；"
+            "验收形式必须与承担角色的工具集匹配（如角色无 python_interpreter 则不得要求"
+            "二进制产物）。file_exists 失败时 evaluator 会返回检查的绝对路径与工作区现有"
+            "文件清单——修复必须依据该诊断自纠路径，而非盲目重试。"
         )
         if max_tasks >= 4:
             system += (
@@ -146,17 +175,17 @@ class TaskPlanner(Agent):
                 raise ClarificationRequired(str(data["clarification"]))
             try:
                 tasks = validate_tasks(data, max_tasks=max_tasks)
-                if (len(self.worker_specs) >= 3 and len(tasks) == 1
-                        and "目标为单一动作" not in tasks[0]["description"]):
+                # 机械护栏：多角色团队收到复合目标却只规划 1 个子任务 = 欠规划
+                # （实测 S3-T1 只拆 1 个研究任务即放行，配置/风险/客户介绍从未安排）。
+                # 按验证失败处理，喂回有界重试并附明确提示；两次仍单任务则如实报错。
+                if len(self.worker_specs) >= 3 and len(tasks) == 1:
                     raise ValueError(
-                        "多角色团队（%d 个 Worker）只规划了 1 个子任务：复合目标必须为研究/生产/"
-                        "评审/面向用户交付等阶段分别安排子任务；单一动作须在 description 中说明"
-                        "『目标为单一动作』的判定理由" % len(self.worker_specs)
-                    )
+                        "多角色团队（%d 个 Worker）收到复合目标却只规划了 1 个子任务："
+                        "必须为研究/生产/评审/面向用户交付等阶段分别安排子任务"
+                        % len(self.worker_specs))
             except ValueError as exc:
                 last_error = exc
                 continue
-            if self.worker_specs:
                 for task in tasks:
                     role = task["role"].lower()
                     if not any(role in {"general", "any", str(spec.get("role", "general")).lower(),
