@@ -147,11 +147,12 @@ class PackagingFinalCheckTest(unittest.TestCase):
 
 
 class SignoffMountPolicyTest(unittest.TestCase):
-    def test_worker_gets_signoff_manager_and_generated_do_not(self) -> None:
+    def test_signoff_only_when_explicitly_declared(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cfg = Config(llm_config={"llm_type": "MockLLM"}, runtime_dir=str(Path(tmp) / "rt"),
                          agents=[{"name": "manager", "role": "manager", "tools": []},
-                                 {"name": "worker", "role": "coder", "capabilities": ["coding"]}])
+                                 {"name": "worker", "role": "coder", "capabilities": ["coding"],
+                                  "tools": ["file_tool", "signoff"]}])
             by_name = {agent.name: agent for agent in cfg.build_agents()}
             self.assertIn("signoff", [t.name for t in by_name["worker"].tools])
             self.assertEqual([t.name for t in by_name["manager"].tools], [])

@@ -180,7 +180,7 @@ class CanonicalRevisionMountTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             cfg = Config(llm_config={"llm_type": "MockLLM"}, runtime_dir=tmp, memory_enabled=False,
                          agents=[{"name": "manager", "role": "manager", "tools": []},
-                                 {"name": "worker", "role": "dev", "tools": ["file_tool"]},
+                                 {"name": "worker", "role": "dev", "tools": ["file_tool", "canonical_revision"]},
                                  {"name": "generated", "role": "dev", "tools": ["file_tool"],
                                   "shared_read": False, "browser_check": False,
                                   "file_import": False, "ask_user": False,

@@ -80,19 +80,9 @@ def booking_checks(app_dir: Path) -> list[tuple[str, bool, Any]]:
                 return e.code, None
 
         rooms = get("/api/rooms")[1]
-        # 兼容两种 API 形状：{"rooms": [...]} 或直接 [...]
-        room_list = (rooms.get("rooms") if isinstance(rooms, dict) else rooms) or []
-        room_id = None
-        for r in room_list:
-            if isinstance(r, dict):
-                room_id = next((str(r[k]) for k in ("room_id", "id", "room", "name")
-                                if r.get(k) is not None), None)
-            elif isinstance(r, str):
-                room_id = r
-            if room_id:
-                break
+        room_id = rooms["rooms"][0]["room_id"] if rooms and rooms.get("rooms") else None
         if room_id is None:
-            return [("服务起动", False, f"无法从房间列表取得 id: {str(rooms)[:120]}")]
+            return [("服务起动", False, "无法获取房间列表")]
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(2) as ex:
             rs = list(ex.map(lambda i: post({"room_id": room_id, "date": "2026-12-01",

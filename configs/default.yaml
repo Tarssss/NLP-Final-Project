@@ -11,7 +11,7 @@ skills_enabled: true
 max_workers: 3
 max_tasks: 14
 max_retries: 1
-python_mode: local
+python_mode: docker  # 沙箱：断网/非root/只读FS；stdlib only（无第三方库）
 agents:
   - name: planner
     role: manager
@@ -20,12 +20,13 @@ agents:
   - name: researcher
     role: researcher
     capabilities: [research, search, analysis]
-    tools: [file_tool, search, primary_source]
+    tools: [file_tool, search, primary_source, ask_user]
   - name: executor
     role: coder
     capabilities: [coding, file_ops, testing]
-    tools: [file_tool, python_interpreter]
+    tools: [file_tool, python_interpreter, browser_check, ask_user]
   - name: reviewer
     role: reviewer
     capabilities: [review, analysis, testing]
-    tools: [file_tool, python_interpreter]
+    tools: [file_tool, python_interpreter, browser_check, shared_read, signoff, ask_user]
+    shared_read_grants: [researcher, executor]  # 跨工作区读须显式声明授权范围

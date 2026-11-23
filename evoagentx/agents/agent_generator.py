@@ -45,13 +45,8 @@ class AgentGenerator(Agent):
             raise ValueError(f"Generated Agent requested unauthorized tools: {sorted(unauthorized)}")
         if spec["name"] in (existing_names or []):
             raise ValueError(f"Generated Agent name already exists: {spec['name']}")
-        # 生成 Agent 的工具以 allowed_tools 为授权边界，不附加默认工具
-        # （跨工作区只读审阅、真实浏览器验证、产物导入、用户提问均需调用方显式授权）。
-        spec["shared_read"] = False
-        spec["signoff"] = False
-        spec["browser_check"] = False
-        spec["file_import"] = False
-        spec["ask_user"] = False
+        # 工具白名单已权威化：Agent 只获得 allowed_tools 内显式声明的工具，
+        # 不存在任何默认附加，因此生成 Agent 无需逐项豁免。
         return spec
 
     def generate(self, task: str, *, config: Any, allowed_tools: list[str]) -> Agent:

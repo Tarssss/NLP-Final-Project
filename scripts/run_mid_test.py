@@ -44,19 +44,41 @@ SCENARIO_DIRS = {
 }
 
 # 每个角色挂载的工具与能力声明（Planner 依据这些分配任务）
+# 每个角色挂载的工具与能力声明（Planner 依据这些分配任务）。
+# 白名单权威语义：tools 即最终工具集，无任何默认附加（v1.6 安全收口）。
+# 跨工作区工具（shared_read/file_import）必须配合 *_GRANTS 显式声明授权范围。
 AGENT_TOOLS: dict[str, list[str]] = {
-    "lead": ["file_tool"],
-    "dev": ["file_tool", "python_interpreter"],
-    "qa": ["file_tool", "python_interpreter"],
-    "release": ["file_tool"],
-    "chief_editor": ["file_tool"],
-    "reporter": ["file_tool", "search", "primary_source"],
-    "fact_checker": ["file_tool", "search", "primary_source"],
-    "editor": ["file_tool"],
-    "fund_manager": ["file_tool"],
-    "research": ["file_tool", "search", "primary_source", "python_interpreter"],
-    "risk": ["file_tool"],
-    "marketing": ["file_tool"],
+    "lead": ["file_tool", "shared_read", "signoff", "browser_check", "ask_user", "canonical_revision"],
+    "dev": ["file_tool", "python_interpreter", "browser_check", "shared_read", "signoff", "ask_user", "canonical_revision"],
+    "qa": ["file_tool", "python_interpreter", "browser_check", "shared_read", "signoff", "ask_user", "canonical_revision"],
+    "release": ["file_tool", "shared_read", "file_import", "signoff", "browser_check", "ask_user", "canonical_revision"],
+    "chief_editor": ["file_tool", "shared_read", "signoff", "ask_user", "canonical_revision"],
+    "reporter": ["file_tool", "python_interpreter", "search", "primary_source", "browser_check", "ask_user"],
+    "fact_checker": ["file_tool", "python_interpreter", "search", "primary_source", "shared_read", "browser_check", "ask_user", "canonical_revision"],
+    "editor": ["file_tool", "shared_read", "ask_user", "canonical_revision"],
+    "fund_manager": ["file_tool", "shared_read", "signoff", "browser_check", "ask_user", "canonical_revision"],
+    "research": ["file_tool", "python_interpreter", "search", "primary_source", "shared_read", "browser_check", "signoff", "ask_user", "canonical_revision"],
+    "risk": ["file_tool", "shared_read", "browser_check", "signoff", "ask_user", "canonical_revision"],
+    "marketing": ["file_tool", "shared_read", "ask_user", "canonical_revision"],
+}
+# 跨工作区读授权范围（逐角色显式声明；缺省为空 = 无授权）。
+# 原则：评审/整合/签发类角色按职能授予团队读；纯生产角色仅授予其必须依赖的上游。
+AGENT_SHARED_READ_GRANTS: dict[str, list[str]] = {
+    "lead": ["dev", "qa", "release"],
+    "dev": ["lead"],
+    "qa": ["dev", "lead", "release"],
+    "release": ["dev", "qa", "lead"],
+    "chief_editor": ["reporter", "fact_checker", "editor"],
+    "reporter": [],
+    "fact_checker": ["reporter"],
+    "editor": ["reporter", "fact_checker"],
+    "fund_manager": ["research", "risk", "marketing"],
+    "research": ["fund_manager", "risk"],
+    "risk": ["research", "fund_manager", "marketing"],
+    "marketing": ["fund_manager", "research"],
+}
+AGENT_FILE_IMPORT_GRANTS: dict[str, list[str]] = {
+    "release": ["dev", "qa", "lead"],
 }
 AGENT_CAPABILITIES: dict[str, list[str]] = {
     "lead": ["coordination", "planning", "review", "file_ops"],
@@ -144,7 +166,7 @@ def build_config(scenario_id: str, out_dir: Path, args) -> Config:
         if args.no_search:
             tools = [t for t in tools if t != "search"]
             capabilities = [c for c in capabilities if c != "search"]
-        agents.append({
+        agent_spec = {
             "name": agent_id,
             "role": agent_id,  # Planner 按 worker_specs 中的 role/capabilities 分派
             "description": role["title"],
@@ -155,7 +177,15 @@ def build_config(scenario_id: str, out_dir: Path, args) -> Config:
                 "\n你们是多智能体团队的一员，通过群内消息协作。"
                 "如需产出文件，用 file_tool 写入你自己的工作目录，并在最终回复里给出文件名。"),
             "max_steps": AGENT_MAX_STEPS[agent_id],
-        })
+        }
+        if "shared_read" in tools:
+            grants = AGENT_SHARED_READ_GRANTS.get(agent_id, [])
+            if not grants:
+                raise ValueError(f"{agent_id} 挂载 shared_read 但未声明授权范围")
+            agent_spec["shared_read_grants"] = grants
+        if "file_import" in tools:
+            agent_spec["file_import_grants"] = AGENT_FILE_IMPORT_GRANTS.get(agent_id, [])
+        agents.append(agent_spec)
     llm_config = {"llm_type": "HKGAILM", "timeout": args.timeout, "max_retries": 2,
                   "temperature": args.temperature, "max_tokens": args.max_tokens}
     if getattr(args, "session_mailbox", False):
@@ -167,7 +197,7 @@ def build_config(scenario_id: str, out_dir: Path, args) -> Config:
         max_workers=args.max_workers,
         max_tasks=getattr(args, "max_tasks", 14),
         max_retries=1,
-        python_mode="local",
+        python_mode=getattr(args, "python_mode", "docker"),
         agents=agents,
     )
 
@@ -301,6 +331,8 @@ def main() -> int:
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--search-backend", choices=["wikipedia","brave"], default="wikipedia")
     parser.add_argument("--max-tokens", type=int, default=12288)
+    parser.add_argument("--python-mode", choices=["docker", "local"], default="docker",
+                        help="python_interpreter 执行模式：docker=沙箱（断网/非root/只读FS）")
     parser.add_argument("--timeout", type=float, default=600.0)
     parser.add_argument("--max-workers", type=int, default=3)
     parser.add_argument("--no-memory", action="store_true")

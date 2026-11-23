@@ -76,9 +76,10 @@ class TaskPlanner(Agent):
             "每个元素包含 id（唯一字符串）、title、role（researcher/coder/reviewer/general）、"
             "description（具体操作和验收标准）、depends_on（前置任务 id 数组）。"
             "只有真正独立的任务才没有依赖；下游将显式收到前置任务的输出文本。"
-            "每个 Agent 的文件目录独立，但所有 Agent 都有 shared_read 只读工具，"
-            "审阅/核查/测试类任务的 description 中必须指示：用 shared_read 读取上游交付的文件正本，"
-            "不得仅凭交接摘要下结论。"
+            "每个 Agent 的文件目录独立；仅获得 shared_read 授权的 Agent 可以读取授权范围内"
+            "其他 Agent 的正本。审阅/核查/测试类任务的 description 中必须写明被审文件的对象清单"
+            "（所有者+路径），并指示有授权的审阅者：用 shared_read 读取上游交付的文件正本，"
+            "不得仅凭交接摘要下结论；无授权时如实声明『未获得被审文件正本』。"
             "可以加 capabilities（必需能力数组）和 max_retries（0 到 5）。"
             "不要编造用户尚未提供的事实；缺少必要信息时返回 "
             '{"clarification":"需要向用户确认的问题"}。'
@@ -127,14 +128,7 @@ class TaskPlanner(Agent):
             "（导入时哈希 = 所有者正本当前哈希 = 包内副本哈希），"
             "失配即重新 file_import 该文件并对更新后的正本复跑关键验证——"
             "实测中打包早于修复导致包内 UI 为旧版，用户拿到未修复的交付物。"
-            "（8）验收规则纪律（实测教训：自产的 file_exists 规则路径与写路径不匹配，"
-            "agent 三次盲重试失败；还曾发明任务未要求的 zip 验收导致必败）："
-            "文件类验收规则的 path 相对**执行该子任务的 Agent 工作目录**，"
-            "不得叠加所有者前缀造成双重路径；"
-            "验收规则必须源自任务原文的要求，不得发明任务未要求的交付形式（如 zip 压缩包）；"
-            "验收形式必须与承担角色的工具集匹配（如角色无 python_interpreter 则不得要求"
-            "二进制产物）。file_exists 失败时 evaluator 会返回检查的绝对路径与工作区现有"
-            "文件清单——修复必须依据该诊断自纠路径，而非盲目重试。"
+
         )
         if max_tasks >= 4:
             system += (
