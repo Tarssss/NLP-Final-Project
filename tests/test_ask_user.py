@@ -90,7 +90,7 @@ class AskUserWiringTest(unittest.TestCase):
         hitl = HumanInTheLoop(enabled=True, responses=["ok"])
         with tempfile.TemporaryDirectory() as tmp:
             cfg = Config(llm_config={"llm_type": "MockLLM"}, runtime_dir=str(Path(tmp) / "rt"),
-                         agents=[{"name": "worker", "role": "coder", "capabilities": ["coding"]}])
+                         agents=[{"name": "worker", "role": "coder", "capabilities": ["coding"], "tools": ["file_tool", "ask_user"]}])
             manager = cfg.build_manager()
             manager.hitl = hitl
             manager.bus = MessageBus()
