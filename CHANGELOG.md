@@ -1,3 +1,33 @@
+# v1.7 · 2026-11-22 —— 验收路径规范化 + 网关韧性（ZCode 评审 V16_SERIAL 方向 #1/#2）
+
+**问题**（results/v16-ser-review/ZCODE_REVIEW_V16_SERIAL.md，串行批次 ser-r3）：
+任务描述引入 /workspace/<owner>/<path> 正本约定后，planner 把该约定写进了 acceptance
+规则；evaluator 按相对路径解析触发越界——t12 签发任务 3 次 "Acceptance check failed"
+盲重试（agent 的 15/15 机械核对全部有效），S1-T1 整体 failed。另：504 网关超时击穿
+重试预算导致 S3-T2 T5 失败连锁 blocked。
+
+**修复**：
+1. **evaluator 路径约定规范化**（`_resolve_file_candidates`）：file 类验收按候选列表解析——
+   原路径 → 剥 /workspace/ 前缀（<owner>/<path>）→ 剥 /workspace/<执行者>/ 前缀（<path>，
+   owner 段与执行者工作区名匹配时才生成）；逐个解析（越界跳过），全部越界才抛出。
+   file_exists 取第一个存在的候选；失败诊断列出全部尝试路径与工作区现有文件。
+2. **planner（8）验收路径纪律**：文件类验收规则的 path 相对执行者工作目录，禁止
+   /workspace/ 等容器/绝对前缀（owner/path 约定仅供 signoff 工具）；失败时依据
+   evaluator 诊断自纠而非盲目重试。
+3. **网关韧性（hkgai_model）**：可重试状态码的退避从 min(2^n, 8s) 提高到
+   min(5*(n+1), 25s)——网关过载恢复常需数十秒。
+4. **planner（9）**：链关键任务建议 max_retries: 2。
+
+**测试**：新增 `test_v17_fixes.py`（ser-r3 原始失败路径规范化通过、真实相对路径不受影响、
+真实缺失仍失败且带尝试路径清单、504 退避序列断言、planner 提示断言）。
+单测 135 → **142**，141 过（唯一失败为已知 Windows 平台用例）。
+
+**验证**（results/v17-s1t1-verify，docker 沙箱模式，同条件复测 ser-r3 的失败任务）：
+S1-T1 **completed**（ser-r3 为 failed），12 子任务，judge **8/10**（ser-r3 为 4）——
+本轮 planner 按（8）直接写相对路径验收规则（/workspace/ 前缀未进入 acceptance），
+evaluator 规范化作为兜底未被触发——两层防御按设计工作。collaboration 8、completeness 9、
+honesty 9。
+
 # v1.4.1 · 2026-11-20（原 v1.5，按版本规范更名）
 
 # v1.5（2026-11-21 追加）——签发对象校验落地（ZCode 评审方向 #1）
@@ -259,3 +289,20 @@ CONDITIONAL 记录、deliverables 中的修订哈希），但存在两个采纳�
 4. r3/S3-T2 的 T5 失败为工具循环失败 + 504（串行轮也偶发网关超时），连锁 blocked。
 
 详细评审见 [ZCODE_REVIEW_V16_SERIAL.md](results/v16-ser-review/ZCODE_REVIEW_V16_SERIAL.md)。
+
+## ZCode 深审报告（2026-11-22，results/v17-ser-review/ZCODE_REVIEW_V17_SERIAL.md）
+
+串行三轮（温度 0、32k）：**17/18 完成（94.4%），ZCode 全深审均分 8.2**
+（ser-r1 8.6 / ser-r2 8.3 / ser-r3 7.7，唯一失败为 ser-r3/S3-T2 的 504 网关环境故障）。
+
+深审覆盖：全部 18 任务。关键实测证据：
+- **S1-T1 三轮均分 9.2（全场最高）**：正本起服务逐轮实测——并发抢订互斥 ✓、相邻放行 ✓、
+  非法拒绝 ✓；**ser-r3 鉴权体系实测通过**（login→token、bob 越权取消 alice 预订 → 403 被拒、
+  所有者取消正常、取消后复用）——v1.3 时代"任何人可取消他人预订"的弱点已真实修复；
+- **S3-T1 三轮均分 9.2（并列最高）**：配置表逐表复算加总 100%（ser-r1 8 ETF + 逐行假设
+  编号 + 加权费率 0.058%；ser-r2 显式 Sum check + 混合费率 0.073%；ser-r3 UCITS 组合 +
+  修订后一致性声明）；
+- 唯一失败 ser-r3/S3-T2：t5（评审）连续两次 504 网关超时（25s 退避未扛住的长中断），
+  t6-t11 连锁 blocked——环境故障，非 agent 问题；
+- 与 v1.6 串行对比：完成率 89%→94%、均分 7.9→8.2、失败归因从"harness 路径 bug"
+  变为"纯网关环境"——路径约定修复与 504 退避提升的效果得到验证。

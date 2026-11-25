@@ -62,7 +62,9 @@ class HKGAILM(BaseLLM):
                         json=payload, timeout=self.timeout,
                     )
                     if resp.status_code in {429, 500, 502, 503, 504} and attempt < self.max_retries:
-                        time.sleep(min(2 ** attempt, 8))
+                        # 网关过载（502/503/504）恢复常需数十秒——退避上限提高到 25s
+                        # （实测教训：8s 上限在长文生成的高负载期不够，504 会击穿重试预算）。
+                        time.sleep(min(5 * (attempt + 1), 25))
                         continue
                     resp.raise_for_status()
                     break
