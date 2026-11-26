@@ -1,5 +1,35 @@
 # v1.7 · 2026-11-22 —— 验收路径规范化 + 网关韧性（ZCode 评审 V16_SERIAL 方向 #1/#2）
 
+> ## 交接快照（v1.7.1，2026-11-22）—— 队友从这里读起
+>
+> **本副本 = v1.7 完整内容**（.env 共用 key、全部证据保留）。当前全量口径：
+> 串行批次 v16-ser ×3 均分 **7.9**（ser-r1/r2 各 8.4，ser-r3 7.0）；v1.7 修复了其根因
+> （验收路径规范化 + 网关退避加固 + 链关键重试指引），定向复测 ser-r3 失败任务
+> S1-T1 已从 failed → completed（judge 8/10），证据 results/v17-s1t1-verify/。
+>
+> **版本谱系**：v1.3 8.3 → v1.4 6.6 → v1.4.1 7.3（五方向收口）→ v1.6 沙箱+安全收口
+> （S1-T1 8，docker 模式）→ **v1.7 验收路径规范化**（本轮）。
+>
+> **下一轮待办**：① 修复方向仲裁与路径规范化在并行批次下的回归验证（并行 504 干扰
+> 仍在）；② S3-T2 一手来源扩量（搜索 429 环境限制）；③ 沙箱镜像预装第三方库的取舍
+> （当前 docker 模式仅标准库）；④ release 角色是否加 python_interpreter 以支持 zip 打包。
+>
+## webui 控制台（webui.py，纯标准库）
+
+本地前端：仪表盘 + 发起新目标 + 群聊实时消息 + 任务详情（子任务/transcript/judge）。
+`python webui.py --port 8766` → http://127.0.0.1:8766（仅监听回环）。
+- `GET /api/runs` 扫描 results/；`GET /api/task` 返回任务详情与 judge 评分；
+- `POST /api/launch` 以 `main.py run` 子进程发起新目标（python_mode 由
+  configs/default.yaml 控制，当前 docker 沙箱）；
+- 运行中每 3 秒轮询 `runtime/<run_id>/messages.jsonl` 尾随群聊。
+实测：webui 发起 is_balanced 目标 → planner 拆 6 子任务（impl→tests→review→fix→
+reverify→signoff）→ docker 沙箱执行完成（results/webui-webui-164116-cb0280）。
+
+> **新机器初始化**：`uv venv --python 3.11 .venv && uv pip install -r requirements.txt
+> --python .venv/bin/python && uv pip install playwright --python .venv/bin/python &&
+> .venv/bin/python -m playwright install chromium`；沙箱另需 `colima start &&
+> docker pull python:3.11-slim`（python_mode 默认 docker，无 docker 时改
+> `--python-mode local`）。
 **问题**（results/v16-ser-review/ZCODE_REVIEW_V16_SERIAL.md，串行批次 ser-r3）：
 任务描述引入 /workspace/<owner>/<path> 正本约定后，planner 把该约定写进了 acceptance
 规则；evaluator 按相对路径解析触发越界——t12 签发任务 3 次 "Acceptance check failed"
@@ -27,6 +57,28 @@ S1-T1 **completed**（ser-r3 为 failed），12 子任务，judge **8/10**（ser
 本轮 planner 按（8）直接写相对路径验收规则（/workspace/ 前缀未进入 acceptance），
 evaluator 规范化作为兜底未被触发——两层防御按设计工作。collaboration 8、completeness 9、
 honesty 9。
+
+### webui：运行课程任务包（2026-11-25，现场演示入口）
+
+老师现场发 zip 时，在页面「运行课程任务包」卡片粘贴路径即可运行；角色由包内
+`01_role_initialization.md` 自动解析建队，**不需要粘贴角色定义**。
+
+- **路径规则**（`resolve_package` / `locate_test_package`）：填**场景文件夹** → 只跑该场景；
+  填**根目录或 .zip**（兼容外面多一层包装目录）→ 跑包内全部场景；容忍终端粘贴的引号与
+  `\ ` 转义。只向下看两层，不深递归。
+- **驱动**（`run_mid_test.py`）新增 `scenario_id_for` / `scenario_ids_for` / `scenario_dir`：
+  场景目录缺失时给可读错误（此前是 FileNotFoundError 堆栈），并兼容以场景 id 开头的非标准目录名。
+- **运行状态卡独立成卡**：任务级状态；失败时展示驱动日志尾部；自由目标 `needs_input` 时
+  展示 planner 的澄清问题；群聊仅在位于底部时自动滚动。
+- **消息内容统一 HTML 转义**：agent 输出常含 HTML（写网页/幻灯片时），此前会破坏实时视图。
+- **修复**：自由目标入口 `Job(...)` 参数顺序写反（v1.7.1 重构引入——发起后实时群聊为空）；
+  驱动日志此前被丢弃（进程以 DEVNULL 启动，事后赋值无效），现改为启动前传入。
+- **测试**：新增 `tests/test_webui.py` 17 项（路径解析 8、驱动目录查找 2、发起接线与状态 6、
+  消息尾随 1），不调用模型。全套 159 个，158 过（唯一失败为已知 Windows 平台用例）。
+  自由目标入口只经自动化接线测试验证，未重新做真实运行。
+- **实测**：`results/webui-pkg-211203-3208e8`（Mid_Test 场景 1 文件夹 + Task 1）发起成功，
+  标签只含 scenario_1_software_engineering，实时群聊正常流出；变体任务包
+  `Mid_Test_Variant` 离线校验通过（三个场景、角色均正确解析）。
 
 # v1.4.1 · 2026-11-20（原 v1.5，按版本规范更名）
 
