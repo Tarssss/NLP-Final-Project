@@ -12,6 +12,7 @@ build/
 deliverables/
 dist/
 memory_store/
+output/
 results/
 runs/
 runtime/
