@@ -43,6 +43,33 @@ SCENARIO_DIRS = {
     "scenario_3_securities_fund": "scenario_3_securities_fund 2",
 }
 
+
+def scenario_id_for(directory: Path) -> str | None:
+    """场景目录名 → 场景 id：约定目录名、裸 id，或以 id 开头的其他命名（兼容不同的压缩包命名）。"""
+    for scenario_id in SCENARIO_DIRS:
+        if directory.name == scenario_id or directory.name.startswith(scenario_id):
+            return scenario_id
+    return None
+
+
+def scenario_ids_for(directories: list[Path]) -> list[str]:
+    """一组场景目录 → 场景 id 列表（按 SCENARIO_DIRS 顺序，无法识别的目录忽略）。"""
+    found = {scenario_id_for(Path(item)) for item in directories} - {None}
+    return [scenario_id for scenario_id in SCENARIO_DIRS if scenario_id in found]
+
+
+def scenario_dir(root: Path, scenario_id: str) -> Path:
+    """定位场景目录：优先约定目录名；否则回退到以场景 id 开头的唯一目录。"""
+    root = Path(root)
+    expected = root / SCENARIO_DIRS[scenario_id]
+    if expected.is_dir():
+        return expected
+    candidates = sorted(p for p in root.iterdir() if p.is_dir() and scenario_id_for(p) == scenario_id)
+    if len(candidates) == 1:
+        return candidates[0]
+    raise SystemExit(f"找不到场景目录：在 {root} 下既没有 '{SCENARIO_DIRS[scenario_id]}'，"
+                     f"也没有以 '{scenario_id}' 开头的唯一目录")
+
 # 每个角色挂载的工具与能力声明（Planner 依据这些分配任务）
 # 每个角色挂载的工具与能力声明（Planner 依据这些分配任务）。
 # 白名单权威语义：tools 即最终工具集，无任何默认附加（v1.6 安全收口）。
@@ -159,7 +186,7 @@ def parse_task(md_path: Path) -> str:
 
 def build_config(scenario_id: str, out_dir: Path, args) -> Config:
     agents = []
-    for role in parse_roles(getattr(args, "mid_test_dir", MID_TEST_DIR) / SCENARIO_DIRS[scenario_id] / "01_role_initialization.md"):
+    for role in parse_roles(scenario_dir(getattr(args, "mid_test_dir", MID_TEST_DIR), scenario_id) / "01_role_initialization.md"):
         agent_id = role["id"]
         tools = list(AGENT_TOOLS[agent_id])
         capabilities = list(AGENT_CAPABILITIES[agent_id])
@@ -207,7 +234,7 @@ def log(msg: str) -> None:
 
 
 def run_scenario(scenario_id: str, out_dir: Path, args) -> dict[str, Any]:
-    sdir = getattr(args, "mid_test_dir", MID_TEST_DIR) / SCENARIO_DIRS[scenario_id]
+    sdir = scenario_dir(getattr(args, "mid_test_dir", MID_TEST_DIR), scenario_id)
     tasks = {"task_1": parse_task(sdir / "02_task_1.md"),
              "task_2": parse_task(sdir / "03_task_2.md")}
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -343,7 +370,7 @@ def main() -> int:
     for scenario_id in args.scenarios:
         if scenario_id not in SCENARIO_DIRS:
             parser.error(f"未知场景 {scenario_id}")
-        source = args.mid_test_dir / SCENARIO_DIRS[scenario_id]
+        source = scenario_dir(args.mid_test_dir, scenario_id)
         roles = parse_roles(source / "01_role_initialization.md")
         if args.check_inputs:
             for task_key, file in (("task_1","02_task_1.md"), ("task_2","03_task_2.md")):
