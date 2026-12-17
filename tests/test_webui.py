@@ -5,6 +5,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 import urllib.error
 import urllib.request
@@ -212,6 +213,110 @@ class LaunchEndpointTest(unittest.TestCase):
             self.post({"source": str(root), "tasks": ["task_1"]})
         self.assertEqual(ctx.exception.code, 400)
         self.assertIn("02_task_1.md", ctx.exception.read().decode())
+
+
+class SayEndpointTest(unittest.TestCase):
+    """/api/say：人类插话写入运行收件箱，驱动中继后进群聊。"""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        for patcher in (mock.patch.object(webui, "RESULTS", self.base / "results"),
+                        mock.patch.object(webui.Job, "jobs", {})):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.server = webui.ThreadingHTTPServer(("127.0.0.1", 0), webui.Handler)
+        self.addCleanup(self.server.server_close)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.shutdown)
+        self.url = f"http://127.0.0.1:{self.server.server_port}/api/say"
+
+    def scenario_job(self, kind: str = "scenario") -> webui.Job:
+        out_dir = self.base / "run"
+        (out_dir / "s1").mkdir(parents=True, exist_ok=True)
+        (out_dir / "s1" / "messages.jsonl").write_text('{"sender": "lead"}\n', encoding="utf-8")
+        time.sleep(0.02)
+        (out_dir / "s2").mkdir(exist_ok=True)
+        (out_dir / "s2" / "messages.jsonl").write_text('{"sender": "dev"}\n', encoding="utf-8")
+        job = webui.Job("unit-say", kind, "label",
+                        [sys.executable, "-c", "import time; time.sleep(30)"], out_dir, out_dir)
+        webui.Job.jobs[job.job_id] = job
+        self.addCleanup(lambda: (job.process.kill(), job.process.wait(timeout=10)))
+        return job
+
+    def post(self, body: dict) -> dict:
+        request = urllib.request.Request(
+            self.url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(request) as response:
+            return json.loads(response.read())
+
+    def test_say_targets_most_recently_speaking_scenario_by_default(self) -> None:
+        job = self.scenario_job()
+        response = self.post({"job_id": job.job_id, "text": "先别动数据库"})
+        self.assertTrue(response["ok"])
+        self.assertEqual(response["scenario"], "s2")  # s2 的 messages.jsonl 更新
+        inbox = json.loads((self.base / "run" / "s2" / "human_inbox.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(inbox["text"], "先别动数据库")
+
+    def test_say_honors_explicit_scenario(self) -> None:
+        job = self.scenario_job()
+        response = self.post({"job_id": job.job_id, "text": "s1 优先", "scenario": "s1"})
+        self.assertEqual(response["scenario"], "s1")
+        self.assertTrue((self.base / "run" / "s1" / "human_inbox.jsonl").is_file())
+
+    def test_say_rejects_unknown_job_empty_text_and_unknown_scenario(self) -> None:
+        self.scenario_job()
+        for body, fragment in (({"job_id": "nope", "text": "hi"}, "未知 job_id"),
+                               ({"job_id": "unit-say", "text": "   "}, "消息不能为空"),
+                               ({"job_id": "unit-say", "text": "hi", "scenario": "s9"}, "未知场景目录")):
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                self.post(body)
+            self.assertEqual(ctx.exception.code, 400)
+            self.assertIn(fragment, ctx.exception.read().decode())
+
+    def test_say_rejects_goal_runs_and_goalless_directories(self) -> None:
+        job = self.scenario_job(kind="goal")
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.post({"job_id": job.job_id, "text": "hi"})
+        self.assertIn("课程任务包", ctx.exception.read().decode())
+        empty = self.base / "run2"
+        empty.mkdir()
+        job2 = webui.Job("unit-say2", "scenario", "label",
+                         [sys.executable, "-c", "import time; time.sleep(30)"], empty, empty)
+        webui.Job.jobs[job2.job_id] = job2
+        self.addCleanup(lambda: (job2.process.kill(), job2.process.wait(timeout=10)))
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.post({"job_id": job2.job_id, "text": "hi"})
+        self.assertIn("还没有场景开始发言", ctx.exception.read().decode())
+
+
+class InboxRelayTest(unittest.TestCase):
+    """HumanInboxRelay：增量消费、坏行跳过、半行不消费、会话未就绪时保序暂存。"""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.inbox = Path(tmp.name) / "human_inbox.jsonl"
+        self.driver = webui._driver()
+        self.delivered: list[str] = []
+        self.holder = types.SimpleNamespace(session=None)
+        self.relay = self.driver.HumanInboxRelay(self.inbox, self.holder)
+
+    def test_incremental_delivery_with_bad_and_partial_lines(self) -> None:
+        self.inbox.write_text('not json\n{"text": "先别动数据库"}\n{"text": "没写完', encoding="utf-8")
+        self.assertEqual(self.relay.poll_once(), [])  # 会话未就绪：好行暂存，坏行已跳过
+        self.holder.session = types.SimpleNamespace(human_message=self.delivered.append)
+        self.assertEqual(self.relay.poll_once(), ["先别动数据库"])  # 坏行不投递；半行不消费
+        with self.inbox.open("a", encoding="utf-8") as stream:
+            stream.write('"}\n{"text": "第二条"}\n')
+        self.assertEqual(self.relay.poll_once(), ["没写完", "第二条"])
+
+    def test_missing_inbox_file_is_harmless_and_stop_joins_thread(self) -> None:
+        self.assertEqual(self.relay.poll_once(), [])
+        self.relay.start()
+        self.relay.stop()
+        self.assertEqual(self.relay.poll_once(), [])
 
 
 class StartJobTest(unittest.TestCase):

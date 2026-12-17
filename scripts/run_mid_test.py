@@ -18,7 +18,7 @@ import re
 import shutil
 import sys
 import time
-from threading import Lock
+from threading import Event, Lock, Thread
 from pathlib import Path
 from typing import Any
 
@@ -76,6 +76,77 @@ def parse_tasks(sdir: Path, requested: list[str]) -> dict[str, str]:
         raise SystemExit(f"{sdir}: 请求的任务都没有对应文件（需要 "
                          f"{'/'.join(name for k in requested for name in TASK_FILES[k])}）")
     return goals
+
+
+class HumanInboxRelay:
+    """把 human_inbox.jsonl 里的人类插话发布进当前群聊（sender=human）。
+
+    webui 的 /api/say 把 {"text": ...} 追加进 <场景输出目录>/human_inbox.jsonl；
+    本线程按字节偏移增量消费：会话未就绪或半行不消费（消息保留在文件里不丢），
+    坏行跳过。发布走 ChatSession.human_message（bus 线程安全、落盘
+    messages.jsonl，webui 实时视图自动可见）；Agent 在下一次组装 prompt 时读到。
+    """
+
+    MAX_TEXT = 4000
+
+    def __init__(self, inbox: Path, manager, interval: float = 1.0):
+        self.inbox = Path(inbox)
+        self.manager = manager
+        self.interval = interval
+        self._offset = 0
+        self._stop = Event()
+        self._thread: Thread | None = None
+
+    @staticmethod
+    def _extract(line: str) -> str | None:
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError:
+            return None
+        if not isinstance(item, dict):
+            return None
+        text = str(item.get("text", "")).strip()
+        return text[:HumanInboxRelay.MAX_TEXT] or None
+
+    def poll_once(self) -> list[str]:
+        """消费一轮收件箱，返回已投递文本（可单独测试，不依赖线程）。"""
+        if not self.inbox.is_file():
+            return []
+        delivered: list[str] = []
+        with self.inbox.open("r", encoding="utf-8") as stream:
+            stream.seek(self._offset)
+            while True:
+                line = stream.readline()
+                if not line or not line.endswith("\n"):
+                    break  # 文件尾或半行：等下一轮
+                consumed = stream.tell()
+                text = self._extract(line)
+                session = getattr(self.manager, "session", None)
+                if text is None:
+                    self._offset = consumed  # 坏行跳过
+                    continue
+                if session is None:
+                    break  # 会话未就绪：该行及其后内容留待下轮，保持顺序
+                session.human_message(text)
+                delivered.append(text)
+                self._offset = consumed
+        return delivered
+
+    def _loop(self) -> None:
+        while not self._stop.wait(self.interval):
+            try:
+                self.poll_once()
+            except OSError:
+                pass  # 文件被清理时下一轮重试
+
+    def start(self) -> None:
+        self._thread = Thread(target=self._loop, daemon=True, name="human-inbox-relay")
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread:
+            self._thread.join(timeout=3)
 
 
 def scenario_id_for(directory: Path) -> str | None:
@@ -276,6 +347,8 @@ def run_scenario(scenario_id: str, out_dir: Path, args) -> dict[str, Any]:
     manager = cfg.build_manager()
     manager.bus = MessageBus(storage_path=out_dir / "messages.jsonl")
     manager.hitl = ScriptedHuman(log_path=str(out_dir / "qa_log.jsonl"), interactive=args.interactive)
+    relay = HumanInboxRelay(out_dir / "human_inbox.jsonl", manager)
+    relay.start()  # 人类插话通道（webui /api/say → human_inbox.jsonl → 群聊）
     planner = TaskPlanner(
         name="planner", llm=get_llm(cfg.llm_config), max_tasks=cfg.max_tasks,
         worker_specs=[{"name": a.name, "role": a.role, "capabilities": a.capabilities}
@@ -316,6 +389,7 @@ def run_scenario(scenario_id: str, out_dir: Path, args) -> dict[str, Any]:
         archive_artifacts(manager, out_dir / "artifacts" / task_key, before)
         summary["tasks"][task_key]["artifact_files"] = archive_manifest(
             manager, out_dir / "artifacts" / task_key, result)
+    relay.stop()
     (out_dir / "scenario_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary

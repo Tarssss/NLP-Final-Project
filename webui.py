@@ -205,6 +205,40 @@ def resolve_package(source: str) -> tuple[Path, list[str]]:
     return test_root, scenario_ids
 
 
+def say_to_scenario(job_id: str, text: str, scenario: str | None = None) -> dict[str, Any]:
+    """把人类插话追加进运行中任务包的收件箱，驱动轮询后以 human 身份进群聊。
+
+    scenario 缺省时自动选 messages.jsonl 最新（即最近发言）的场景目录；目标目录
+    只能是 out_dir 下已存在的子目录，无路径拼接风险。
+    """
+    job = Job.jobs.get(job_id)
+    if job is None:
+        raise ValueError(f"未知 job_id: {job_id}")
+    if job.kind != "scenario":
+        raise ValueError("只有课程任务包运行支持群聊插话；自由目标请把要求写进目标重新发起")
+    text = text.strip()[:4000]
+    if not text:
+        raise ValueError("消息不能为空")
+    root = job.out_dir
+    if not root.is_dir():
+        raise ValueError("运行目录尚未创建，请等运行开始后再发言")
+    scenario_dirs = [p for p in root.iterdir() if p.is_dir()]
+    if scenario:
+        if scenario not in {p.name for p in scenario_dirs}:
+            raise ValueError(f"未知场景目录: {scenario}")
+        target = root / scenario
+    else:
+        speaking = [p for p in scenario_dirs if (p / "messages.jsonl").is_file()]
+        if not speaking:
+            raise ValueError("还没有场景开始发言，请等群聊出现后再发送")
+        target = max(speaking, key=lambda p: (p / "messages.jsonl").stat().st_mtime)
+    inbox = target / "human_inbox.jsonl"
+    with inbox.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps({"text": text}, ensure_ascii=False) + "\n")
+    return {"ok": True, "job_id": job_id, "scenario": target.name,
+            "inbox": str(inbox), "driver_hint": "驱动每秒轮询收件箱，Agent 在下一个任务步骤可见"}
+
+
 def start_goal_job(goal: str) -> Job:
     """自由目标：交给 configs/default.yaml 里的通用团队（main.py run）。"""
     job_id = f"webui-{time.strftime('%H%M%S')}-{uuid.uuid4().hex[:6]}"
@@ -312,6 +346,11 @@ font-size:12px;white-space:pre-wrap;word-break:break-all}
   <div id="jobs"><span class="small">发起任务后，这里每 3 秒刷新：planner 分派、各角色发言。</span></div>
   <div id="liveBox" style="display:none">
     <div id="msgList" style="max-height:480px;overflow:auto"></div>
+    <div style="margin-top:10px;display:flex;gap:8px">
+      <input id="sayText" style="flex:1" placeholder="以 human 身份对团队发言（Agent 在下一个任务步骤可见）" onkeydown="if(event.key==='Enter')sendSay()">
+      <button onclick="sendSay()">发送</button>
+    </div>
+    <div class="small" style="margin-top:4px">插话写入运行收件箱，驱动每秒轮询并发布进群聊；ask_user 的正式问答仍走 HITL 审批通道。</div>
   </div>
 </div>
 
@@ -411,11 +450,25 @@ function renderJob(j){
 function renderMessages(messages){
   const list = document.getElementById('msgList');
   const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
-  list.innerHTML = messages.map(m =>
-    `<div class="msg"><span class="who">${esc(m.sender)}</span> ` +
-    `<span class="small">${esc((m.timestamp||'').slice(11,19))}</span><br>` +
-    `${esc(String(m.content).slice(0,600))}</div>`).join('');
+  list.innerHTML = messages.map(m => {
+    const who = m.sender === 'human'
+      ? '<span class="who" style="color:var(--ok)">' + esc(m.sender) + '</span>'
+      : '<span class="who">' + esc(m.sender) + '</span>';
+    return `<div class="msg">${who} ` +
+      `<span class="small">${esc((m.timestamp||'').slice(11,19))}</span><br>` +
+      `${esc(String(m.content).slice(0,600))}</div>`;
+  }).join('');
   if (atBottom) list.scrollTop = list.scrollHeight;
+}
+
+async function sendSay(){
+  const text = document.getElementById('sayText').value.trim();
+  if (!text) return alert('请输入发言内容');
+  if (!pollJob) return alert('当前没有运行中的任务');
+  const res = await api('/api/say', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({job_id: pollJob, text})});
+  if (res.ok) { document.getElementById('sayText').value = ''; pollOnce(); }
+  else alert(res.error || '发送失败');
 }
 
 async function showTask(run, scenario, task){
@@ -519,7 +572,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
-        if path not in {"/api/launch", "/api/launch_scenario"}:
+        if path not in {"/api/launch", "/api/launch_scenario", "/api/say"}:
             return self.send_error(404)
         try:
             item = self._read_json()
@@ -528,6 +581,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not goal:
                     return self._json({"error": "goal 不能为空"}, 400)
                 return self._json(start_goal_job(goal).status())
+            if path == "/api/say":
+                raw_scenario = item.get("scenario")
+                return self._json(say_to_scenario(str(item.get("job_id", "")),
+                                                  str(item.get("text", "")),
+                                                  str(raw_scenario) if raw_scenario else None))
             tasks = [t for t in item.get("tasks") or [] if t in ("task_1", "task_2")]
             if not tasks:
                 return self._json({"error": "至少选择一个 Task"}, 400)
