@@ -3,8 +3,11 @@ from __future__ import annotations
 import json
 import sys
 import tempfile
+import threading
 import time
 import unittest
+import urllib.error
+import urllib.request
 import zipfile
 from pathlib import Path
 from unittest import mock
@@ -107,6 +110,108 @@ class DriverScenarioLookupTest(unittest.TestCase):
         with self.assertRaises(SystemExit) as ctx:
             driver.scenario_dir(empty, IDS[0])
         self.assertIn(IDS[0], str(ctx.exception))
+
+
+class SingleTaskPackageTest(unittest.TestCase):
+    """老师现场发单任务包：不改文件名、不加占位文件，直接可跑。"""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.driver = webui._driver()
+
+    def scenario(self, *files: str) -> Path:
+        sdir = self.base / "scenario_1_software_engineering"
+        sdir.mkdir(parents=True, exist_ok=True)
+        for name in files:
+            (sdir / name).write_text("# 任务\n```text\n写一个失物招领 CLI\n```", encoding="utf-8")
+        return sdir
+
+    def test_tasks_present_only_task_1(self) -> None:
+        sdir = self.scenario("01_role_initialization.md", "02_task_1.md")
+        self.assertEqual(self.driver.tasks_present(sdir), ["task_1"])
+
+    def test_bare_02_task_md_is_accepted_as_task_1(self) -> None:
+        sdir = self.scenario("01_role_initialization.md", "02_task.md")
+        self.assertEqual(self.driver.tasks_present(sdir), ["task_1"])
+        goals = self.driver.parse_tasks(sdir, ["task_1", "task_2"])
+        self.assertEqual(list(goals), ["task_1"])
+
+    def test_parse_tasks_skips_missing_task_2_instead_of_crashing(self) -> None:
+        sdir = self.scenario("02_task_1.md")
+        goals = self.driver.parse_tasks(sdir, ["task_1", "task_2"])
+        self.assertEqual(list(goals), ["task_1"])
+        self.assertIn("失物招领", goals["task_1"])
+
+    def test_parse_tasks_errors_when_no_requested_file_exists(self) -> None:
+        sdir = self.scenario()  # 只有目录本身
+        with self.assertRaises(SystemExit):
+            self.driver.parse_tasks(sdir, ["task_2"])
+
+    def test_available_tasks_reports_single_task_package(self) -> None:
+        self.assertEqual(webui.available_tasks(self.scenario("02_task_1.md").parent, [IDS[0]]), ["task_1"])
+
+    def test_available_tasks_unions_selected_scenarios(self) -> None:
+        root = self.base / "Mid_Test"
+        for name, files in ((SCENARIOS[0], ("02_task_1.md",)),
+                            (SCENARIOS[1], ("02_task_1.md", "03_task_2.md"))):
+            sdir = root / name
+            sdir.mkdir(parents=True)
+            (sdir / "01_role_initialization.md").write_text("roles", encoding="utf-8")
+            for file in files:
+                (sdir / file).write_text("```text\n目标\n```", encoding="utf-8")
+        self.assertEqual(webui.available_tasks(root, [IDS[0], IDS[1]]), ["task_1", "task_2"])
+
+
+class LaunchEndpointTest(unittest.TestCase):
+    """HTTP 接口层：单任务包勾了两个 Task 也能启动，并把过滤结果告知页面。"""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.fake = mock.MagicMock()
+        self.fake.poll.return_value = None
+        patchers = [mock.patch.object(webui, "RESULTS", self.base / "results"),
+                    mock.patch.object(webui.Job, "jobs", {}),
+                    mock.patch.object(webui.subprocess, "Popen", return_value=self.fake)]
+        for patcher in patchers:
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        root = self.base / "Mid_Test"
+        sdir = root / SCENARIOS[0]
+        sdir.mkdir(parents=True)
+        (sdir / "01_role_initialization.md").write_text("roles", encoding="utf-8")
+        (sdir / "02_task_1.md").write_text("```text\n目标\n```", encoding="utf-8")
+        self.source = str(sdir)
+        self.server = webui.ThreadingHTTPServer(("127.0.0.1", 0), webui.Handler)
+        self.addCleanup(self.server.server_close)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.shutdown)
+        self.url = f"http://127.0.0.1:{self.server.server_port}/api/launch_scenario"
+
+    def post(self, body: dict) -> dict:
+        request = urllib.request.Request(
+            self.url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(request) as response:
+            return json.loads(response.read())
+
+    def test_single_task_package_with_both_boxes_checked_gets_filtered_with_note(self) -> None:
+        response = self.post({"source": self.source, "tasks": ["task_1", "task_2"]})
+        self.assertIn("job_id", response)
+        self.assertEqual(response["note"], "该包只有 task_1，已按实际存在的任务运行")
+        cmd = webui.subprocess.Popen.call_args.args[0]
+        self.assertEqual(cmd[cmd.index("--tasks") + 1:], ["task_1"])
+
+    def test_package_without_any_task_file_is_a_clear_error(self) -> None:
+        root = self.base / "empty" / SCENARIOS[0]
+        root.mkdir(parents=True)
+        (root / "01_role_initialization.md").write_text("roles", encoding="utf-8")
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.post({"source": str(root), "tasks": ["task_1"]})
+        self.assertEqual(ctx.exception.code, 400)
+        self.assertIn("02_task_1.md", ctx.exception.read().decode())
 
 
 class StartJobTest(unittest.TestCase):

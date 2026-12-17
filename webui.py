@@ -218,6 +218,15 @@ def start_goal_job(goal: str) -> Job:
     return job
 
 
+def available_tasks(test_root: Path, scenario_ids: list[str]) -> list[str]:
+    """包内实际存在的任务（各选中场景取并集）：单任务包只有 task_1，不要求 03_task_2.md。"""
+    driver = _driver()
+    present: set[str] = set()
+    for scenario_id in scenario_ids:
+        present.update(driver.tasks_present(driver.scenario_dir(test_root, scenario_id)))
+    return [key for key in ("task_1", "task_2") if key in present]
+
+
 def start_package_job(test_root: Path, scenario_ids: list[str], tasks: list[str]) -> Job:
     """课程任务包：角色由包内 01_role_initialization.md 自动解析建队。"""
     job_id = f"pkg-{time.strftime('%H%M%S')}-{uuid.uuid4().hex[:6]}"
@@ -293,6 +302,7 @@ font-size:12px;white-space:pre-wrap;word-break:break-all}
   <div class="small" style="margin-top:8px">
     角色由包内的 01_role_initialization.md 自动解析建队，<b>不需要</b>粘贴角色定义。
     填<b>场景文件夹</b>就只跑该场景；填<b>根目录或 zip</b>则跑包内全部场景。
+    单任务包（只有 02_task_1.md）直接跑即可，页面会按包里实际存在的任务运行。
     单个场景的 Task 1 通常要 10–30 分钟，期间页面每 3 秒刷新群聊。
   </div>
 </div>
@@ -353,7 +363,8 @@ async function launchPkg(){
   const res = await api('/api/launch_scenario', {method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({source, tasks})});
-  if (res.job_id) watchJob(res.job_id); else alert(res.error || '启动失败');
+  if (res.job_id) { if (res.note) alert(res.note); watchJob(res.job_id); }
+  else alert(res.error || '启动失败');
 }
 
 function watchJob(jobId){
@@ -521,7 +532,14 @@ class Handler(BaseHTTPRequestHandler):
             if not tasks:
                 return self._json({"error": "至少选择一个 Task"}, 400)
             test_root, scenario_ids = resolve_package(str(item.get("source", "")))
-            return self._json(start_package_job(test_root, scenario_ids, tasks).status())
+            present = available_tasks(test_root, scenario_ids)
+            if not present:
+                return self._json({"error": "包里没有任何任务文件（需要 02_task_1.md 或 03_task_2.md）"}, 400)
+            note = None
+            if set(tasks) - set(present):
+                tasks = present
+                note = f"该包只有 {' 和 '.join(present)}，已按实际存在的任务运行"
+            return self._json({**start_package_job(test_root, scenario_ids, tasks).status(), "note": note})
         except (ValueError, OSError, zipfile.BadZipFile) as exc:
             return self._json({"error": str(exc) or type(exc).__name__}, 400)
         except Exception as exc:  # 让页面看到失败原因，而不是连接被重置

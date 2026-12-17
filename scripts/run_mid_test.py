@@ -43,6 +43,40 @@ SCENARIO_DIRS = {
     "scenario_3_securities_fund": "scenario_3_securities_fund 2",
 }
 
+# 任务文件约定：按顺序尝试候选名（task_1 兼容老师包里写成 02_task.md 的单任务包）。
+TASK_FILES: dict[str, tuple[str, ...]] = {
+    "task_1": ("02_task_1.md", "02_task.md"),
+    "task_2": ("03_task_2.md",),
+}
+
+
+def task_file(sdir: Path, task_key: str) -> Path | None:
+    """场景目录里某任务的文件；候选名都不存在时返回 None（单任务包没有 task_2）。"""
+    for name in TASK_FILES[task_key]:
+        if (sdir / name).is_file():
+            return sdir / name
+    return None
+
+
+def tasks_present(sdir: Path) -> list[str]:
+    """场景目录里实际存在的任务，按 task_1→task_2 顺序。"""
+    return [key for key in TASK_FILES if task_file(sdir, key) is not None]
+
+
+def parse_tasks(sdir: Path, requested: list[str]) -> dict[str, str]:
+    """解析请求任务的任务原文：缺文件的任务跳过并记录，全部缺失才报错。"""
+    goals: dict[str, str] = {}
+    for task_key in requested:
+        path = task_file(sdir, task_key)
+        if path is None:
+            log(f"{sdir.name}: {task_key} 没有任务文件（{'/'.join(TASK_FILES[task_key])}），跳过")
+            continue
+        goals[task_key] = parse_task(path)
+    if not goals:
+        raise SystemExit(f"{sdir}: 请求的任务都没有对应文件（需要 "
+                         f"{'/'.join(name for k in requested for name in TASK_FILES[k])}）")
+    return goals
+
 
 def scenario_id_for(directory: Path) -> str | None:
     """场景目录名 → 场景 id：约定目录名、裸 id，或以 id 开头的其他命名（兼容不同的压缩包命名）。"""
@@ -235,8 +269,7 @@ def log(msg: str) -> None:
 
 def run_scenario(scenario_id: str, out_dir: Path, args) -> dict[str, Any]:
     sdir = scenario_dir(getattr(args, "mid_test_dir", MID_TEST_DIR), scenario_id)
-    tasks = {"task_1": parse_task(sdir / "02_task_1.md"),
-             "task_2": parse_task(sdir / "03_task_2.md")}
+    tasks = parse_tasks(sdir, [k for k in args.tasks if k in TASK_FILES])
     out_dir.mkdir(parents=True, exist_ok=True)
     cfg = build_config(scenario_id, out_dir, args)
     cfg._root = ROOT  # 显式锚定项目根，保证 skills_dir 等相对路径不依赖启动目录
@@ -373,9 +406,12 @@ def main() -> int:
         source = scenario_dir(args.mid_test_dir, scenario_id)
         roles = parse_roles(source / "01_role_initialization.md")
         if args.check_inputs:
-            for task_key, file in (("task_1","02_task_1.md"), ("task_2","03_task_2.md")):
-                if task_key in args.tasks:
-                    print(f"{scenario_id}/{task_key} ({', '.join(role['id'] for role in roles)}) {parse_task(source / file)}")
+            for task_key in args.tasks:
+                path = task_file(source, task_key)
+                if path is None:
+                    print(f"{scenario_id}/{task_key}: 缺少任务文件（{'/'.join(TASK_FILES[task_key])}），将跳过")
+                else:
+                    print(f"{scenario_id}/{task_key} ({', '.join(role['id'] for role in roles)}) {parse_task(path)}")
     if args.check_inputs:
         return 0
     if not args.session_mailbox:
