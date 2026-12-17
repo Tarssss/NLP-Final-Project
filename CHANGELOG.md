@@ -45,6 +45,41 @@ real run is started).
 Also: v1.7.1 got its own `.venv` (uv, Python 3.11.18 + requirements + playwright); launch command is
 `.venv/bin/python webui.py --port 8766`.
 
+### Compliance cleanup: PDF generator removed + human group-chat interjection (2026-12-17)
+
+**① Deleted build_report.py (against requirement 2.4)**: an orphaned ReportLab-based PDF
+generator (its report/ output had already been moved out of the package) whose existence
+contradicted the "documents are strictly Markdown/plain text" constraint enforced at the
+tool layer. Script deleted; `reportlab` and `pypdf` removed from requirements-dev.txt and
+requirements-tested.txt. The tool-layer ban is unchanged (file_tool / canonical_revision
+still refuse `.pdf/.doc/.docx/.ppt/.pptx`).
+
+**② Human group-chat interjection (against requirement 2.1.1 "Multi-Agent + Human group
+chats")**: the webui previously allowed only launching a goal plus read-only group-chat
+viewing; a human could not join the conversation. Two layers added:
+- **driver**: new `HumanInboxRelay` — one polling thread per scenario (1 s interval)
+  consuming `{"text": ...}` lines from `<scenario output dir>/human_inbox.jsonl` and
+  publishing them into the group chat via `ChatSession.human_message` (sender=human,
+  role=HUMAN; the thread-safe bus appends to messages.jsonl, so the webui live view shows
+  them automatically). Incremental consumption by byte offset: malformed lines are
+  skipped, partial lines are not consumed, and messages are held in order while the
+  session is not yet ready; the relay stops after the task loop (daemon thread covers
+  crash paths).
+- **webui**: new `POST /api/say {job_id, text, scenario?}` — with scenario omitted, the
+  scenario directory with the most recent messages.jsonl (i.e., the one speaking) is
+  chosen automatically; the target must be an existing subdirectory of the run directory
+  (no path-construction risk); message text is capped at 4000 characters; unknown job /
+  empty text / goal-type runs / no speaking scenario yet all return readable 400s. The
+  front end gains an input box in the live group-chat card (Enter to send) and highlights
+  human messages in green.
+- **Honest limitations**: agents read the interjection when assembling their next task
+  step's prompt, not mid-ReAct-step; formal ask_user question/answer still flows through
+  the ScriptedHuman/HITL approval channel — interjection is a conversational supplement,
+  not an answer channel.
+- **Tests**: webui unit tests 25 → **31** (SayEndpointTest ×4, InboxRelayTest ×2); full
+  suite 167 → **173**, 172 passing (the only failure is the known pre-existing
+  Windows-platform case); both this repo and the v1.7.1 source tree pass.
+
 > **New-machine init**: `uv venv --python 3.11 .venv && uv pip install -r requirements.txt
 > --python .venv/bin/python && uv pip install playwright --python .venv/bin/python &&
 > .venv/bin/python -m playwright install chromium`; the sandbox additionally needs `colima start &&

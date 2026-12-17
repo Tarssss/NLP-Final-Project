@@ -65,5 +65,4 @@ Tests:
 - [CHANGELOG.md](CHANGELOG.md): full version lineage (each round's exposed problems → fixes → retest evidence).
 - [TESTING_STANDARD.md](TESTING_STANDARD.md): the testing standard in effect since v1.5 (three-process parallel protocol etc.).
 - [RESULTS.md](RESULTS.md): completion-rate curve and evidence index.
-- `submission_manifest.json`: per-file SHA-256 list of the whole package (excluding itself), for integrity checking on receipt.
 - The Chinese project report (PDF/Markdown) is submitted separately with this assignment and is not part of the code package.
