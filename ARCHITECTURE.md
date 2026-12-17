@@ -1,4 +1,6 @@
-# 系统架构
+# System architecture
+
+> **Currency note (v1.7.1)**: this document was written at v1.4 and the core orchestration it describes is unchanged. Two details have since evolved (see CHANGELOG v1.6/v1.7): **(a)** the tool surface is now about twenty role-whitelisted tools — including signoff, canonical_revision, shared_read/file_import with explicit grants, ask_user and browser_check — instead of the early file/Python/search/git set; **(b)** python_interpreter now **defaults to a Docker sandbox** (no network, non-root, read-only filesystem, resource caps) and is exercised in-environment, rather than being an untested optional backend. Annotations marked *[v1.7.1]* are added inline below.
 
 ```text
 CLI -> Config -> TaskPlanner -> validated DAG
@@ -18,29 +20,29 @@ CLI -> Config -> TaskPlanner -> validated DAG
          Benchmark -> external case acceptance -> completion rate
 ```
 
-任务字段为 `id/title/role/description/depends_on`，可选 `capabilities/max_retries/acceptance`。依赖图使用标准库 `graphlib` 校验，独立任务使用线程池执行。同一 Worker 同时只运行一个任务，避免工具事件和个人记忆互相覆盖。失败优先换可用的匹配 Worker，重试次数有上限；耗尽后阻断依赖任务。
+Task fields are `id/title/role/description/depends_on`, optionally `capabilities/max_retries/acceptance`. The dependency graph is validated with the standard-library `graphlib`; independent tasks run on a thread pool. A worker runs at most one task at a time, so tool events and personal memory never interleave. On failure the manager first reassigns to another matching available worker, with bounded retries; once exhausted, dependent tasks are blocked.
 
-每次尝试保留输出、耗时、错误、评测、工具调用和工作目录；任务结果保留显式依赖输入。模型 HTTP 请求、Python 执行和工具循环都有界限。线程池不能强行终止任意自定义 Python Agent，因此扩展 Agent 也必须遵守超时契约。
+Every attempt retains its output, elapsed time, errors, evaluation, tool calls, and working directory; task results retain the explicit dependency inputs. Model HTTP requests, Python execution, and tool loops are all bounded. A thread pool cannot forcibly terminate an arbitrary custom Python agent, so extended agents must honor the timeout contract as well.
 
-`execution_success` 表示运行期全部任务完成，`success=None` 表示缺少独立验收，`success=True` 表示任务级检查通过。课程完成率另由 Benchmark 的外部 `case.acceptance` 计算，不能把规划器自己提出的简单规则当成课程标准。
+`execution_success` means all tasks finished during the run; `success=None` means independent acceptance is missing; `success=True` means task-level checks passed. Course completion is computed by the Benchmark from external `case.acceptance`; the planner's own simple rules must never be treated as the course standard.
 
-## 模块落点
+## Module map
 
-| 模块 | 文件 | 实现 |
+| Module | Files | Implementation |
 |---|---|---|
-| 规划调度 | `agents/task_planner.py`, `agent_manager.py` | DAG、并行、重试、能力匹配、澄清 |
-| 执行 | `agents/agent.py`, `action_agent.py` | 个人记忆、工具白名单、有界循环 |
-| 工具 | `tools/` | 文件、Python、Wikipedia/Brave、Git |
-| 通信审批 | `communication/`, `hitl/` | 线程安全消息、会话隔离、JSONL、审批审计 |
-| 记忆 RAG | `memory/`, `rag/` | TF-IDF、字符分块、版本化反思 |
-| 持久化 | `storages/` | JSONL、JSON 索引、SQLite WAL/迁移 |
-| 验收 | `evaluators/`, `benchmark/` | 结构化规则、外部数据集、失败归因 |
-| 代码动作 | `actions/` | 复用 Planner、代码抽取、可信测试、文本动作 |
+| Planning & dispatch | `agents/task_planner.py`, `agent_manager.py` | DAG, parallelism, retries, capability matching, clarification |
+| Execution | `agents/agent.py`, `action_agent.py` | personal memory, tool allowlist, bounded loops |
+| Tools | `tools/` | *[v1.7.1]* ~20 role-whitelisted tools: files, Python (Docker sandbox by default), Wikipedia/Brave search, git, shared_read/file_import (grants + SHA-256), signoff, canonical_revision, browser_check, ask_user, primary_source, artifact_integrity, session_mailbox |
+| Communication & approval | `communication/`, `hitl/` | thread-safe messaging, session isolation, JSONL, approval audit |
+| Memory & RAG | `memory/`, `rag/` | TF-IDF, character chunking, versioned reflection |
+| Persistence | `storages/` | JSONL, JSON index, SQLite WAL/migrations |
+| Acceptance | `evaluators/`, `benchmark/` | structured rules, external datasets, failure attribution |
+| Code actions | `actions/` | planner reuse, code extraction, trusted tests, text actions |
 
-## 设计边界
+## Design boundaries
 
-1. 本项目沿用所给骨架，并复用 graphlib、线程池、SQLite、scikit-learn、Pydantic、httpx；不重新实现拓扑算法和向量运算。
-2. 保留原来的 `vectore_stores` 目录拼写以兼容导入。
-3. 本地工作目录是逻辑隔离；文件工具有路径检查，Python 本地运行不是强隔离。Docker 仅是可选执行后端，尚未在本环境实测。
-4. 无 UI，不实现原架构明确排除的 Debate。密钥、课程闭集、团队身份及历史贡献不由代码伪造。
-5. 反思是依据检查结果生成的可追溯经验，不宣称已经测得自我进化收益。
+1. The project keeps the given skeleton and reuses graphlib, thread pools, SQLite, scikit-learn, Pydantic, and httpx; topological algorithms and vector math are not reimplemented.
+2. The original `vectore_stores` directory spelling is preserved for import compatibility.
+3. Local working directories are logically isolated; the file tool performs path checks, and local Python execution is not strong isolation. *[v1.7.1]* Docker execution is no longer merely optional: it is the tested default for python_interpreter (no network, non-root, read-only root filesystem, resource caps; see CHANGELOG v1.6).
+4. There is no UI, and Debate — explicitly excluded by the original architecture — is not implemented. Secrets, the course's closed task set, team identity, and prior contributions are never fabricated by the code.
+5. Reflections are traceable experience entries generated from check results; no claim is made that self-evolution gains have been measured.
